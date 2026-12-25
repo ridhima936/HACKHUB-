@@ -72,6 +72,49 @@ const localSearch = async (queryVector, limit = 20) => {
     return rankByCosine(queryVector, docs, limit);
 };
 
+const bookmarkHackathon = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid hackathon id" });
+        const hackathon = await Hackathon.findById(req.params.id).select("_id");
+        if (!hackathon) return res.status(404).json({ message: "Hackathon not found" });
+        const user = await User.findByIdAndUpdate(
+            req.user.userId,
+            { $addToSet: { savedHackathons: hackathon._id } },
+            { new: true }
+        ).select("savedHackathons");
+        res.json({ message: "Hackathon bookmarked", savedHackathons: user?.savedHackathons || [] });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to bookmark hackathon" });
+    }
+};
+
+const unbookmarkHackathon = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid hackathon id" });
+        const user = await User.findByIdAndUpdate(
+            req.user.userId,
+            { $pull: { savedHackathons: req.params.id } },
+            { new: true }
+        ).select("savedHackathons");
+        res.json({ message: "Bookmark removed", savedHackathons: user?.savedHackathons || [] });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to remove bookmark" });
+    }
+};
+
+const getSavedHackathons = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.userId).populate({
+            path: "savedHackathons",
+            select: "-embedding",
+            options: { sort: { deadline: 1 } }
+        });
+        res.json(user?.savedHackathons || []);
+    } catch (error) {
+        res.status(500).json({ message: "Failed to fetch saved hackathons" });
+    }
+};
+
 const getHackathons = async (req, res) => {
     try {
         const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
@@ -199,6 +242,9 @@ module.exports = {
     getHackathons,
     getHackathon,
     recommendHackathons,
+    bookmarkHackathon,
+    unbookmarkHackathon,
+    getSavedHackathons,
     PROJECTION,
     INDEX_NAME,
     EMBEDDING_DIMENSIONS

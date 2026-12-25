@@ -4,7 +4,7 @@ import { daysLeft, formatDate } from "../utils";
 
 const QUICK_SKILLS = ["React", "Node.js", "MongoDB", "Python", "AI", "Docker", "Linux", "C++", "Flutter", "TypeScript"];
 
-export function HackathonCard({ h, score }) {
+export function HackathonCard({ h, score, saved = false, onToggleSave }) {
     const left = daysLeft(h.deadline);
     const percent = typeof score === "number" ? Math.round(score * 100) : null;
     const hasOfficialUrl = typeof h.officialUrl === "string" && /^https?:\/\//.test(h.officialUrl);
@@ -51,6 +51,11 @@ export function HackathonCard({ h, score }) {
                     </a>
                 ) : (
                     <span className="muted">Official link unavailable</span>
+                )}
+                {onToggleSave && (
+                    <button className="btn btn-ghost" type="button" onClick={() => onToggleSave(h)}>
+                        {saved ? "Saved" : "Save"}
+                    </button>
                 )}
                 {h.githubUrl && <a className="btn btn-ghost" href={h.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>}
                 {h.vercelUrl && <a className="btn btn-ghost" href={h.vercelUrl} target="_blank" rel="noopener noreferrer">Live demo</a>}

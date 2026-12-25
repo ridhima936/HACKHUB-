@@ -162,7 +162,7 @@ const approveJoinRequest = async (req, res) => {
                 $set: { "joinRequests.$[req].status": "approved" }
             },
             {
-                new: true,
+                returnDocument: 'after',
                 arrayFilters: [{ "req.user": req.params.userId, "req.status": "pending" }]
             }
         );

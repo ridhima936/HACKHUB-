@@ -29,6 +29,7 @@ const getProjects = async (req, res) => {
 
         const projects = await Project.find(filter)
             .populate("owner", "name")
+            .populate("team", "name")
             .sort({ createdAt: -1 });
         res.json(projects);
     } catch (error) {
@@ -40,6 +41,7 @@ const getMyProjects = async (req, res) => {
     try {
         const projects = await Project.find({ owner: req.user.userId })
             .populate("owner", "name")
+            .populate("team", "name")
             .sort({ createdAt: -1 });
         res.json(projects);
     } catch (error) {
@@ -52,7 +54,7 @@ const getProject = async (req, res) => {
         if (!isValidId(req.params.id)) {
             return res.status(400).json({ message: "Invalid project id" });
         }
-        const project = await Project.findById(req.params.id).populate("owner", "name");
+        const project = await Project.findById(req.params.id).populate("owner", "name").populate("team", "name");
         if (!project) return res.status(404).json({ message: "Project not found" });
         res.json(project);
     } catch (error) {
@@ -73,13 +75,19 @@ const createProject = async (req, res) => {
         if (!category || category.length > 60) return res.status(400).json({ message: "Category is required and must be at most 60 characters" });
         if (techStack.length > 20) return res.status(400).json({ message: "Tech stack can have at most 20 items" });
 
+        const team = req.body?.team;
+        if (team !== undefined && team !== null && team !== "" && !isValidId(team)) {
+            return res.status(400).json({ message: "Invalid team id" });
+        }
+
         const project = await Project.create({
             name,
             description,
             category,
             techStack,
             status: STATUSES.includes(status) ? status : undefined,
-            owner: req.user.userId
+            owner: req.user.userId,
+            team: team || null
         });
         res.status(201).json(project);
     } catch (error) {
@@ -121,6 +129,13 @@ const updateProject = async (req, res) => {
             const techStack = parseList(req.body.techStack);
             if (techStack.length > 20) return res.status(400).json({ message: "Tech stack can have at most 20 items" });
             project.techStack = techStack;
+        }
+        if (req.body?.team !== undefined) {
+            const team = req.body.team;
+            if (team !== null && team !== "" && !isValidId(team)) {
+                return res.status(400).json({ message: "Invalid team id" });
+            }
+            project.team = team || null;
         }
 
         await project.save();

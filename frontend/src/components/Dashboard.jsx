@@ -13,11 +13,12 @@ function Dashboard({ user, go }) {
             api.get("/projects/my"),
             api.get("/projects"),
             api.get("/teams"),
-            api.get("/hackathons")
-        ]).then(([mine, all, teams, hacks]) => {
+            api.get("/hackathons"),
+            api.get("/hackathons/saved")
+        ]).then(([mine, all, teams, hacks, saved]) => {
             if (cancelled) return;
             const pick = (r) => (r.status === "fulfilled" && Array.isArray(r.value.data) ? r.value.data : []);
-            setData({ mine: pick(mine), all: pick(all), teams: pick(teams), hacks: pick(hacks) });
+            setData({ mine: pick(mine), all: pick(all), teams: pick(teams), hacks: pick(hacks), saved: pick(saved) });
         });
         return () => {
             cancelled = true;
@@ -30,6 +31,7 @@ function Dashboard({ user, go }) {
         (t.members || []).some((m) => (m._id || m) === user.id)
     );
     const upcoming = data.hacks.filter((h) => daysLeft(h.deadline) >= 0).slice(0, 3);
+    const savedUpcoming = (data.saved || []).filter((h) => daysLeft(h.deadline) >= 0).slice(0, 3);
     const firstName = user.name?.split(" ")[0] || "Student";
 
     const stats = [
@@ -96,6 +98,25 @@ function Dashboard({ user, go }) {
                         </ul>
                     )}
                 </div>
+            </div>
+
+            <div className="panel" style={{ marginTop: 16 }}>
+                <div className="panel-head">
+                    <h2>Saved hackathon deadlines</h2>
+                    <button className="link-btn" onClick={() => go("hackathons")}>View all →</button>
+                </div>
+                {savedUpcoming.length === 0 ? (
+                    <p className="muted">No saved upcoming hackathons yet. Bookmark hackathons from the archives.</p>
+                ) : (
+                    <ul className="list">
+                        {savedUpcoming.map((h) => (
+                            <li key={h._id}>
+                                <div><b>{h.name}</b><small>{h.platform} · {formatDate(h.deadline)}</small></div>
+                                <span className="tag">{daysLeft(h.deadline)}d</span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
 
             <Recommender compact defaultSkills={user?.skills || []} />
