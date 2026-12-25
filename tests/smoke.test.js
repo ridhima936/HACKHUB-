@@ -41,7 +41,9 @@ const check = (name, cond, extra = "") => {
     r = await call("POST", "/auth/login", { body: { email: a.email, password: a.password } });
     check("login returns token", r.status === 200 && !!r.data.token);
     const ta = r.data.token;
-    const tb = (await call("POST", "/auth/login", { body: { email: b.email, password: b.password } })).data.token;
+    const loginB = (await call("POST", "/auth/login", { body: { email: b.email, password: b.password } })).data;
+    const tb = loginB.token;
+    const bId = loginB.user?.id;
     r = await call("GET", "/auth/me", { token: ta });
     check("/auth/me", r.status === 200 && r.data.user.email === a.email && !r.data.user.password);
     r = await call("GET", "/auth/me");
@@ -77,13 +79,15 @@ const check = (name, cond, extra = "") => {
     check("owner can update, owner field protected", r.status === 200 && r.data.name === "Alpha Renamed" && r.data.owner._id !== "000000000000000000000000" && r.data.status === "Completed");
 
     console.log("TEAMS");
-    r = await call("POST", "/teams", { token: ta, body: { name: "Team Rocket", description: "We build" } });
+    r = await call("POST", "/teams", { token: ta, body: { name: "Team Rocket", description: "We build", skillsNeeded: ["React"], maxMembers: 5 } });
     check("create team", r.status === 201);
     const tid = r.data?.team?._id;
     r = await call("POST", `/teams/${tid}/join`, { token: tb });
-    check("join team", r.status === 200);
+    check("join request created", r.status === 200);
     r = await call("POST", `/teams/${tid}/join`, { token: tb });
-    check("cannot join twice", r.status === 400);
+    check("cannot request twice", r.status === 400);
+    r = await call("POST", `/teams/${tid}/requests/${bId}/approve`, { token: ta });
+    check("owner approves join request", r.status === 200);
     r = await call("GET", "/teams");
     const team = r.data.find((t) => t._id === tid);
     check("teams list shows 2 members", r.status === 200 && team?.members.length === 2);

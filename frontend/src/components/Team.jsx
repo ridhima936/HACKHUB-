@@ -83,7 +83,7 @@ function Team({ user }) {
         setBusyId(team._id);
         try {
             await api.post(`/teams/${team._id}/${action}`);
-            notify(action === "join" ? "You joined the team" : "You left the team");
+            notify(action === "join" ? "Join request sent" : "You left the team");
             await load();
         } catch (err) {
             notify(errorMessage(err, `Could not ${action} the team`), "error");
@@ -152,7 +152,7 @@ function Team({ user }) {
                                     </button>
                                 ) : (
                                     <button className="btn btn-gold" disabled={busyId === t._id} onClick={() => act(t, "join")}>
-                                        {busyId === t._id ? "Joining..." : "Join"}
+                                        {busyId === t._id ? "Sending..." : "Request to join"}
                                     </button>
                                 )}
                             </div>
