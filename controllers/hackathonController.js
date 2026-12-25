@@ -131,10 +131,22 @@ const getHackathons = async (req, res) => {
             filter.techStack = new RegExp(`^${escapeRegex(techStack)}$`, "i");
         }
 
-        const hackathons = await Hackathon.find(filter)
-            .select("-embedding")
-            .sort({ deadline: 1 });
-        res.json(hackathons);
+        const pageRaw = req.query.page;
+        const limitRaw = req.query.limit;
+        const wantsPaging = pageRaw !== undefined || limitRaw !== undefined;
+        const page = Math.max(1, parseInt(pageRaw, 10) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(limitRaw, 10) || 10));
+
+        const query = Hackathon.find(filter).select("-embedding").sort({ deadline: 1 });
+        if (!wantsPaging) {
+            const hackathons = await query;
+            return res.json(hackathons);
+        }
+        const [items, total] = await Promise.all([
+            query.skip((page - 1) * limit).limit(limit),
+            Hackathon.countDocuments(filter)
+        ]);
+        res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });
     } catch (error) {
         res.status(500).json({ message: "Failed to fetch hackathons" });
     }

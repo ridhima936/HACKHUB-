@@ -15,6 +15,11 @@ const getProjects = async (req, res) => {
     try {
         const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
         const category = typeof req.query.category === "string" ? req.query.category.trim() : "";
+        const pageRaw = req.query.page;
+        const limitRaw = req.query.limit;
+        const wantsPaging = pageRaw !== undefined || limitRaw !== undefined;
+        const page = Math.max(1, parseInt(pageRaw, 10) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(limitRaw, 10) || 10));
         const filter = {};
 
         if (search) {
@@ -27,11 +32,21 @@ const getProjects = async (req, res) => {
             filter.category = category;
         }
 
-        const projects = await Project.find(filter)
+        const query = Project.find(filter)
             .populate("owner", "name")
             .populate("team", "name")
             .sort({ createdAt: -1 });
-        res.json(projects);
+
+        if (!wantsPaging) {
+            const projects = await query;
+            return res.json(projects);
+        }
+
+        const [items, total] = await Promise.all([
+            query.skip((page - 1) * limit).limit(limit),
+            Project.countDocuments(filter)
+        ]);
+        res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });
     } catch (error) {
         res.status(500).json({ message: "Failed to fetch projects" });
     }

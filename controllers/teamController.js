@@ -1,5 +1,5 @@
 const Team = require("../models/Team");
-const { isValidId, parseList } = require("../utils/helpers");
+const { escapeRegex, isValidId, parseList } = require("../utils/helpers");
 
 const asString = (v) => (typeof v === "string" ? v.trim() : "");
 const DEFAULT_MAX_MEMBERS = 5;
@@ -11,13 +11,33 @@ const cleanSkills = (value) => {
 
 const getTeams = async (req, res) => {
     try {
-        const teams = await Team.find()
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        const pageRaw = req.query.page;
+        const limitRaw = req.query.limit;
+        const wantsPaging = pageRaw !== undefined || limitRaw !== undefined;
+        const page = Math.max(1, parseInt(pageRaw, 10) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(limitRaw, 10) || 10));
+        const filter = {};
+        if (search) {
+            if (search.length > 100) return res.status(400).json({ message: "Search query is too long" });
+            filter.name = new RegExp(escapeRegex(search), "i");
+        }
+
+        const query = Team.find(filter)
             .sort({ createdAt: -1 })
             .populate("owner", "name")
             .populate("members", "name")
             .populate("joinRequests.user", "name");
 
-        res.json(teams);
+        if (!wantsPaging) {
+            const teams = await query;
+            return res.json(teams);
+        }
+        const [items, total] = await Promise.all([
+            query.skip((page - 1) * limit).limit(limit),
+            Team.countDocuments(filter)
+        ]);
+        res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });
     } catch (error) {
         res.status(500).json({ message: "Failed to fetch teams" });
     }
