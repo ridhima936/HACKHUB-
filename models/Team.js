@@ -15,6 +15,18 @@ const teamSchema = new mongoose.Schema({
         maxlength: 500
     },
 
+    skillsNeeded: {
+        type: [String],
+        default: []
+    },
+
+    maxMembers: {
+        type: Number,
+        default: 5,
+        min: 2,
+        max: 20
+    },
+
     owner: {
         type: mongoose.Schema.Types.ObjectId,
         ref: "User",
@@ -25,6 +37,14 @@ const teamSchema = new mongoose.Schema({
         {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User"
+        }
+    ],
+
+    joinRequests: [
+        {
+            user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+            status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending" },
+            createdAt: { type: Date, default: Date.now }
         }
     ]
 });

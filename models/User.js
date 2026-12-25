@@ -10,7 +10,9 @@ const userSchema = new mongoose.Schema(
             trim: true,
             lowercase: true
         },
-        password: { type: String, required: true, minlength: 6 }
+        password: { type: String, required: true, minlength: 6 },
+        skills: { type: [String], default: [] },
+        savedHackathons: [{ type: mongoose.Schema.Types.ObjectId, ref: "Hackathon" }]
     },
     { timestamps: true }
 );

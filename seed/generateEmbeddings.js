@@ -1,7 +1,4 @@
-// Generates the 384-dim embeddings used by the RAG recommender.
-// Run: npm run seed:embeddings        (skip up-to-date rows)
-//      FORCE=1 npm run seed:embeddings (regenerate every row)
-require("dotenv").config({ quiet: true });
+﻿require("dotenv").config({ quiet: true });
 const mongoose = require("mongoose");
 const Hackathon = require("../models/Hackathon");
 const { generateEmbedding, MODEL, EMBEDDING_DIMENSIONS } = require("../services/embeddingService");
@@ -59,7 +56,7 @@ const run = async () => {
             await hackathon.save();
             generated++;
 
-            console.log(`  ✓ ${hackathon.name} -> ${embedding.length} dimensions`);
+            console.log(`  - ${hackathon.name} -> ${embedding.length} dimensions`);
         }
 
         console.log(`\nEmbeddings ready: ${generated} generated, ${skipped} already up to date.`);

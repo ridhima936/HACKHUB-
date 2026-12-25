@@ -1,7 +1,8 @@
-require("dotenv").config({ quiet: true });
+﻿require("dotenv").config({ quiet: true });
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const { rateLimit } = require("express-rate-limit");
 const connectDB = require("./config/db");
 const { preloadModel } = require("./services/embeddingService");
 
@@ -25,32 +26,30 @@ const origins = (process.env.CLIENT_URL || "http://localhost:5173")
     .split(",")
     .map((o) => o.trim())
     .filter(Boolean);
-// Vite picks the next free port (5174, 5175, ...) when 5173 is already taken, so
-// also accept any localhost origin during development. Deployed origins must still
-// be listed explicitly in CLIENT_URL.
-const isLocalhost = (origin) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+app.use(cors({ origin: origins }));
 
-app.use(
-    cors({
-        origin(origin, callback) {
-            // No Origin header => same-origin requests, curl, health checks, etc.
-            if (!origin || origins.includes(origin) || isLocalhost(origin)) {
-                return callback(null, true);
-            }
-            return callback(null, false);
-        },
-    })
-);
-
-// Minimal, dependency-free security headers for the API.
 app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-site");
+    res.setHeader("X-DNS-Prefetch-Control", "off");
+    if (process.env.NODE_ENV === "production") {
+        res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+    }
     next();
 });
 
 app.use(express.json({ limit: "100kb" }));
+
+const recommendLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many recommendation requests. Please try again later." }
+});
 
 const DB_STATES = ["disconnected", "connected", "connecting", "disconnecting"];
 
@@ -67,6 +66,7 @@ app.get("/api/health", (req, res) =>
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/teams", teamRoutes);
+app.use("/api/hackathons/recommend", recommendLimiter);
 app.use("/api/hackathons", hackathonRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Route not found" }));
@@ -90,7 +90,7 @@ connectDB().then(() => {
 
     // Close cleanly so Docker/Render restarts do not drop in-flight requests.
     const shutdown = (signal) => {
-        console.log(`\n${signal} received - shutting down gracefully…`);
+        console.log(`\n${signal} received - shutting down gracefully...`);
         server.close(async () => {
             await mongoose.connection.close().catch(() => {});
             process.exit(0);
@@ -100,3 +100,4 @@ connectDB().then(() => {
 
     ["SIGINT", "SIGTERM"].forEach((signal) => process.on(signal, () => shutdown(signal)));
 });
+

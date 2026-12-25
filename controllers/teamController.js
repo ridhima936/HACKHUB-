@@ -1,133 +1,302 @@
 const Team = require("../models/Team");
-const { isValidId } = require("../utils/helpers");
+const { escapeRegex, isValidId, parseList } = require("../utils/helpers");
+
+const asString = (v) => (typeof v === "string" ? v.trim() : "");
+const DEFAULT_MAX_MEMBERS = 5;
+
+const cleanSkills = (value) => {
+    const skills = parseList(value).map((s) => String(s).trim()).filter(Boolean);
+    return [...new Set(skills)].slice(0, 20);
+};
+
+const getTeams = async (req, res) => {
+    try {
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        const pageRaw = req.query.page;
+        const limitRaw = req.query.limit;
+        const wantsPaging = pageRaw !== undefined || limitRaw !== undefined;
+        const page = Math.max(1, parseInt(pageRaw, 10) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(limitRaw, 10) || 10));
+        const filter = {};
+        if (search) {
+            if (search.length > 100) return res.status(400).json({ message: "Search query is too long" });
+            filter.name = new RegExp(escapeRegex(search), "i");
+        }
+
+        const query = Team.find(filter)
+            .sort({ createdAt: -1 })
+            .populate("owner", "name")
+            .populate("members", "name")
+            .populate("joinRequests.user", "name");
+
+        if (!wantsPaging) {
+            const teams = await query;
+            return res.json(teams);
+        }
+        const [items, total] = await Promise.all([
+            query.skip((page - 1) * limit).limit(limit),
+            Team.countDocuments(filter)
+        ]);
+        res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to fetch teams" });
+    }
+};
 
 const createTeam = async (req, res) => {
     try {
-        const { name, description } = req.body || {};
+        const name = asString(req.body?.name);
+        const description = asString(req.body?.description);
+        const skillsNeeded = cleanSkills(req.body?.skillsNeeded);
+        const maxMembersRaw = req.body?.maxMembers;
+        const maxMembers = Number.isInteger(maxMembersRaw) ? maxMembersRaw : DEFAULT_MAX_MEMBERS;
+
+        if (name.length < 3 || name.length > 60) {
+            return res.status(400).json({ message: "Team name must be between 3 and 60 characters" });
+        }
+        if (description.length > 500) {
+            return res.status(400).json({ message: "Description must be at most 500 characters" });
+        }
+        if (maxMembers < 2 || maxMembers > 20) {
+            return res.status(400).json({ message: "maxMembers must be between 2 and 20" });
+        }
 
         const team = await Team.create({
             name,
             description,
+            skillsNeeded,
+            maxMembers,
             owner: req.user.userId,
             members: [req.user.userId]
         });
 
-        res.status(201).json({
-            message: "Team created successfully",
-            team
-        });
-
+        res.status(201).json({ message: "Team created successfully", team });
     } catch (error) {
         if (error.name === "ValidationError") {
             return res.status(400).json({
                 message: "Validation failed",
-                errors: Object.values(error.errors).map(
-                    err => err.message
-                )
+                errors: Object.values(error.errors).map((err) => err.message)
             });
         }
-
-        res.status(500).json({
-            message: "Failed to create team"
-        });
+        res.status(500).json({ message: "Failed to create team" });
     }
 };
-const joinTeam = async (req, res) => {
+
+const updateTeam = async (req, res) => {
     try {
-        if (!isValidId(req.params.id)) {
-            return res.status(400).json({ message: "Invalid team id" });
-        }
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid team id" });
         const team = await Team.findById(req.params.id);
+        if (!team) return res.status(404).json({ message: "Team not found" });
+        if (team.owner.toString() !== req.user.userId) return res.status(403).json({ message: "Only the team owner can update this team" });
 
-        if (!team) {
-            return res.status(404).json({
-                message: "Team not found"
-            });
+        if (req.body?.name !== undefined) {
+            const name = asString(req.body.name);
+            if (name.length < 3 || name.length > 60) return res.status(400).json({ message: "Team name must be between 3 and 60 characters" });
+            team.name = name;
         }
-
-        const alreadyMember = team.members.some(
-            member => member.toString() === req.user.userId
-        );
-
-        if (alreadyMember) {
-            return res.status(400).json({
-                message: "You are already a member of this team"
-            });
+        if (req.body?.description !== undefined) {
+            const description = asString(req.body.description);
+            if (description.length > 500) return res.status(400).json({ message: "Description must be at most 500 characters" });
+            team.description = description;
         }
-
-        team.members.push(req.user.userId);
+        if (req.body?.skillsNeeded !== undefined) {
+            team.skillsNeeded = cleanSkills(req.body.skillsNeeded);
+        }
+        if (req.body?.maxMembers !== undefined) {
+            const maxMembers = Number(req.body.maxMembers);
+            if (!Number.isInteger(maxMembers) || maxMembers < 2 || maxMembers > 20) {
+                return res.status(400).json({ message: "maxMembers must be between 2 and 20" });
+            }
+            if (maxMembers < team.members.length) {
+                return res.status(400).json({ message: "maxMembers cannot be less than current member count" });
+            }
+            team.maxMembers = maxMembers;
+        }
 
         await team.save();
-
-        res.json({
-            message: "Joined team successfully",
-            team
-        });
-
+        await team.populate("owner", "name");
+        await team.populate("members", "name");
+        await team.populate("joinRequests.user", "name");
+        res.json({ message: "Team updated successfully", team });
     } catch (error) {
-        res.status(500).json({
-            message: "Failed to join team"
-        });
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ message: "Validation failed", errors: Object.values(error.errors).map((e) => e.message) });
+        }
+        res.status(500).json({ message: "Failed to update team" });
     }
 };
-const leaveTeam = async (req, res) => {
+
+const deleteTeam = async (req, res) => {
     try {
-        if (!isValidId(req.params.id)) {
-            return res.status(400).json({ message: "Invalid team id" });
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid team id" });
+        const team = await Team.findById(req.params.id);
+        if (!team) return res.status(404).json({ message: "Team not found" });
+        if (team.owner.toString() !== req.user.userId) return res.status(403).json({ message: "Only the team owner can delete this team" });
+        await team.deleteOne();
+        res.json({ message: "Team deleted successfully" });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to delete team" });
+    }
+};
+
+const joinTeam = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid team id" });
+        const team = await Team.findById(req.params.id);
+        if (!team) return res.status(404).json({ message: "Team not found" });
+
+        const userId = req.user.userId;
+        if (team.members.some((m) => m.toString() === userId)) {
+            return res.status(400).json({ message: "You are already a member of this team" });
+        }
+        if (team.members.length >= (team.maxMembers || DEFAULT_MAX_MEMBERS)) {
+            return res.status(400).json({ message: "Team is full" });
+        }
+        const existing = (team.joinRequests || []).find((r) => r.user.toString() === userId && r.status === "pending");
+        if (existing) return res.status(400).json({ message: "Join request already pending" });
+
+        team.joinRequests.push({ user: userId, status: "pending" });
+        await team.save();
+        res.json({ message: "Join request sent", team });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to request joining team" });
+    }
+};
+
+const approveJoinRequest = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id) || !isValidId(req.params.userId)) {
+            return res.status(400).json({ message: "Invalid id" });
         }
         const team = await Team.findById(req.params.id);
+        if (!team) return res.status(404).json({ message: "Team not found" });
+        if (team.owner.toString() !== req.user.userId) return res.status(403).json({ message: "Only the team owner can approve requests" });
 
-        if (!team) {
-            return res.status(404).json({
-                message: "Team not found"
-            });
+        const request = (team.joinRequests || []).find((r) => r.user.toString() === req.params.userId && r.status === "pending");
+        if (!request) return res.status(404).json({ message: "Pending join request not found" });
+
+        const updated = await Team.findOneAndUpdate(
+            { _id: team._id, members: { $ne: req.params.userId }, $expr: { $lt: [{ $size: "$members" }, "$maxMembers"] } },
+            {
+                $addToSet: { members: req.params.userId },
+                $set: { "joinRequests.$[req].status": "approved" }
+            },
+            {
+                returnDocument: 'after',
+                arrayFilters: [{ "req.user": req.params.userId, "req.status": "pending" }]
+            }
+        );
+
+        if (!updated) {
+            return res.status(400).json({ message: "Team is full or request could not be approved" });
         }
+
+        await updated.populate("owner", "name");
+        await updated.populate("members", "name");
+        await updated.populate("joinRequests.user", "name");
+        res.json({ message: "Join request approved", team: updated });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to approve join request" });
+    }
+};
+
+const rejectJoinRequest = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id) || !isValidId(req.params.userId)) {
+            return res.status(400).json({ message: "Invalid id" });
+        }
+        const team = await Team.findById(req.params.id);
+        if (!team) return res.status(404).json({ message: "Team not found" });
+        if (team.owner.toString() !== req.user.userId) return res.status(403).json({ message: "Only the team owner can reject requests" });
+
+        const request = (team.joinRequests || []).find((r) => r.user.toString() === req.params.userId && r.status === "pending");
+        if (!request) return res.status(404).json({ message: "Pending join request not found" });
+
+        request.status = "rejected";
+        await team.save();
+        await team.populate("owner", "name");
+        await team.populate("members", "name");
+        await team.populate("joinRequests.user", "name");
+        res.json({ message: "Join request rejected", team });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to reject join request" });
+    }
+};
+
+const removeMember = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id) || !isValidId(req.params.userId)) {
+            return res.status(400).json({ message: "Invalid id" });
+        }
+        const team = await Team.findById(req.params.id);
+        if (!team) return res.status(404).json({ message: "Team not found" });
+        if (team.owner.toString() !== req.user.userId) return res.status(403).json({ message: "Only the team owner can remove members" });
+        if (req.params.userId === team.owner.toString()) return res.status(400).json({ message: "Owner cannot be removed" });
+        if (!team.members.some((m) => m.toString() === req.params.userId)) return res.status(404).json({ message: "Member not found in team" });
+
+        team.members = team.members.filter((m) => m.toString() !== req.params.userId);
+        await team.save();
+        await team.populate("owner", "name");
+        await team.populate("members", "name");
+        await team.populate("joinRequests.user", "name");
+        res.json({ message: "Member removed", team });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to remove member" });
+    }
+};
+
+const transferOwnership = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid team id" });
+        const newOwnerId = asString(req.body?.newOwnerId);
+        if (!isValidId(newOwnerId)) return res.status(400).json({ message: "Invalid new owner id" });
+
+        const team = await Team.findById(req.params.id);
+        if (!team) return res.status(404).json({ message: "Team not found" });
+        if (team.owner.toString() !== req.user.userId) return res.status(403).json({ message: "Only the team owner can transfer ownership" });
+        if (!team.members.some((m) => m.toString() === newOwnerId)) return res.status(400).json({ message: "New owner must be a team member" });
+
+        team.owner = newOwnerId;
+        await team.save();
+        await team.populate("owner", "name");
+        await team.populate("members", "name");
+        await team.populate("joinRequests.user", "name");
+        res.json({ message: "Ownership transferred", team });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to transfer ownership" });
+    }
+};
+
+const leaveTeam = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid team id" });
+        const team = await Team.findById(req.params.id);
+        if (!team) return res.status(404).json({ message: "Team not found" });
 
         if (!team.members.some((m) => m.toString() === req.user.userId)) {
             return res.status(400).json({ message: "You are not a member of this team" });
         }
-
         if (team.owner.toString() === req.user.userId) {
-            return res.status(400).json({
-                message: "Team owner cannot leave the team"
-            });
+            return res.status(400).json({ message: "Team owner cannot leave the team. Transfer ownership first." });
         }
 
-        team.members = team.members.filter(
-            member => member.toString() !== req.user.userId
-        );
-
+        team.members = team.members.filter((member) => member.toString() !== req.user.userId);
         await team.save();
-
-        res.json({
-            message: "Left team successfully",
-            team
-        });
-
+        res.json({ message: "Left team successfully", team });
     } catch (error) {
-        res.status(500).json({
-            message: "Failed to leave team"
-        });
+        res.status(500).json({ message: "Failed to leave team" });
     }
 };
-const getTeams = async (req, res) => {
-    try {
-        const teams = await Team.find()
-            .sort({ createdAt: -1 })
-            .populate("owner", "name email")
-            .populate("members", "name email");
 
-        res.json(teams);
-
-    } catch (error) {
-        res.status(500).json({
-            message: "Failed to fetch teams"
-        });
-    }
-};
 module.exports = {
     createTeam,
     getTeams,
+    updateTeam,
+    deleteTeam,
     joinTeam,
+    approveJoinRequest,
+    rejectJoinRequest,
+    removeMember,
+    transferOwnership,
     leaveTeam
 };

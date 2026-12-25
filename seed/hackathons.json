@@ -1,0 +1,90 @@
+[
+  {
+    "name": "Build Setu 2026: National Prototype & AI Hackathon",
+    "description": "A multi-stage online hackathon by Gyan Setu where teams build practical AI and prototype solutions for real-world problem statements.",
+    "techStack": [
+      "React",
+      "Node.js",
+      "Python",
+      "AI",
+      "MongoDB"
+    ],
+    "skills": [
+      "Artificial Intelligence",
+      "Machine Learning",
+      "Full Stack",
+      "Problem Solving"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/build-setu-2026-national-prototype-ai-hackathon-gyan-setu-1837448",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2026-12-30"
+  },
+  {
+    "name": "VYTRON'26 Hackathon",
+    "description": "A national-level online hackathon by Droidecks focused on building real-world solutions across AI, web, cybersecurity, blockchain, IoT, and cloud.",
+    "techStack": [
+      "React",
+      "Node.js",
+      "Python",
+      "AI",
+      "Blockchain"
+    ],
+    "skills": [
+      "Web Development",
+      "Cybersecurity",
+      "Machine Learning",
+      "Problem Solving"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/vytron26-droidecks-1786652",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2026-12-31"
+  },
+  {
+    "name": "The Code Vibes Hackathon 2.0",
+    "description": "A national-level online hackathon by THE CODE VIBES covering AI/ML, web development, app development, cybersecurity, and open innovation.",
+    "techStack": [
+      "React",
+      "Node.js",
+      "Python",
+      "AI",
+      "JavaScript"
+    ],
+    "skills": [
+      "Web Development",
+      "App Development",
+      "Cybersecurity",
+      "Machine Learning"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/the-code-vibes-hackathon-20-the-code-vibes-1794889",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-10"
+  },
+  {
+    "name": "BuildWithBold India 2026 - National Hackathon",
+    "description": "A BuildX national hackathon focused on Agentic AI and full-stack product engineering, with idea, development, and final improvement rounds.",
+    "techStack": [
+      "React",
+      "Node.js",
+      "MongoDB",
+      "AI",
+      "Express"
+    ],
+    "skills": [
+      "Full Stack",
+      "Agentic AI",
+      "Product Engineering",
+      "Problem Solving"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/buildwithbold-india-2026-national-hackathon-buildx-1832178",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2026-12-28"
+  }
+]

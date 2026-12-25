@@ -1,6 +1,7 @@
 const Hackathon = require("../models/Hackathon");
+const User = require("../models/User");
 const { generateEmbedding, MODEL, EMBEDDING_DIMENSIONS } = require("../services/embeddingService");
-const { parseList } = require("../utils/helpers");
+const { escapeRegex, isValidId, parseList } = require("../utils/helpers");
 const { rankByCosine } = require("../utils/vector");
 
 const INDEX_NAME = "hackathon_vector_index";
@@ -12,14 +13,52 @@ const PROJECTION = {
     techStack: 1,
     skills: 1,
     deadline: 1,
-    organizer: 1,
     platform: 1,
-    mode: 1,
-    location: 1,
-    officialUrl: 1
+    officialUrl: 1,
+    githubUrl: 1,
+    vercelUrl: 1
 };
 
-/** Primary path: MongoDB Atlas Vector Search. */
+const normalize = (values = []) =>
+    [...new Set(values.map((v) => String(v).trim().toLowerCase()).filter(Boolean))];
+
+const overlap = (userSkills, hackathonSkills = []) => {
+    const user = new Set(normalize(userSkills));
+    const hack = normalize(hackathonSkills);
+    return hack.filter((s) => user.has(s));
+};
+
+const isUsableUrl = (value) => {
+    if (typeof value !== "string" || !value.trim()) return false;
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:";
+    } catch {
+        return false;
+    }
+};
+
+const isExpired = (deadline) => {
+    if (!deadline) return false;
+    const d = new Date(deadline);
+    if (Number.isNaN(d.getTime())) return false;
+    return d < new Date();
+};
+
+const buildReason = (matchedTech, matchedSkills) => {
+    const parts = [];
+    if (matchedTech.length) parts.push(`tech stack match: ${matchedTech.slice(0, 4).join(", ")}`);
+    if (matchedSkills.length) parts.push(`skill match: ${matchedSkills.slice(0, 4).join(", ")}`);
+    if (parts.length === 0) return "Recommended based on semantic similarity to your profile.";
+    return `Recommended because of ${parts.join(" and ")}.`;
+};
+
+const matchLabel = (score) => {
+    if (score >= 0.75) return "Strong match";
+    if (score >= 0.55) return "Good match";
+    return "Possible match";
+};
+
 const atlasSearch = (queryVector) =>
     Hackathon.aggregate([
         {
@@ -28,35 +67,129 @@ const atlasSearch = (queryVector) =>
                 path: "embedding",
                 queryVector,
                 numCandidates: 50,
-                limit: LIMIT
+                limit: 20
             }
         },
         { $project: { ...PROJECTION, score: { $meta: "vectorSearchScore" } } }
     ]);
 
-/**
- * Fallback path: cosine similarity computed in Node over the same stored
- * embeddings. Used when the Atlas Vector Search index is missing or still
- * building (Atlas needs ~1 minute after `npm run create-index`).
- */
-const localSearch = async (queryVector, limit = LIMIT) => {
+const localSearch = async (queryVector, limit = 20) => {
     const docs = await Hackathon.find({ "embedding.0": { $exists: true } }).lean();
     return rankByCosine(queryVector, docs, limit);
 };
 
+const bookmarkHackathon = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid hackathon id" });
+        const hackathon = await Hackathon.findById(req.params.id).select("_id");
+        if (!hackathon) return res.status(404).json({ message: "Hackathon not found" });
+        const user = await User.findByIdAndUpdate(
+            req.user.userId,
+            { $addToSet: { savedHackathons: hackathon._id } },
+            { new: true }
+        ).select("savedHackathons");
+        res.json({ message: "Hackathon bookmarked", savedHackathons: user?.savedHackathons || [] });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to bookmark hackathon" });
+    }
+};
+
+const unbookmarkHackathon = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) return res.status(400).json({ message: "Invalid hackathon id" });
+        const user = await User.findByIdAndUpdate(
+            req.user.userId,
+            { $pull: { savedHackathons: req.params.id } },
+            { new: true }
+        ).select("savedHackathons");
+        res.json({ message: "Bookmark removed", savedHackathons: user?.savedHackathons || [] });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to remove bookmark" });
+    }
+};
+
+const getSavedHackathons = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.userId).populate({
+            path: "savedHackathons",
+            select: "-embedding",
+            options: { sort: { deadline: 1 } }
+        });
+        res.json(user?.savedHackathons || []);
+    } catch (error) {
+        res.status(500).json({ message: "Failed to fetch saved hackathons" });
+    }
+};
+
+const getHackathons = async (req, res) => {
+    try {
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        const techStack = typeof req.query.techStack === "string" ? req.query.techStack.trim() : "";
+        const filter = {};
+
+        if (search) {
+            if (search.length > 100) return res.status(400).json({ message: "Search query is too long" });
+            const rx = new RegExp(escapeRegex(search), "i");
+            filter.$or = [{ name: rx }, { description: rx }, { techStack: rx }, { skills: rx }];
+        }
+        if (techStack) {
+            if (techStack.length > 60) return res.status(400).json({ message: "Tech stack filter is too long" });
+            filter.techStack = new RegExp(`^${escapeRegex(techStack)}$`, "i");
+        }
+
+        const pageRaw = req.query.page;
+        const limitRaw = req.query.limit;
+        const wantsPaging = pageRaw !== undefined || limitRaw !== undefined;
+        const page = Math.max(1, parseInt(pageRaw, 10) || 1);
+        const limit = Math.min(50, Math.max(1, parseInt(limitRaw, 10) || 10));
+
+        const query = Hackathon.find(filter).select("-embedding").sort({ deadline: 1 });
+        if (!wantsPaging) {
+            const hackathons = await query;
+            return res.json(hackathons);
+        }
+        const [items, total] = await Promise.all([
+            query.skip((page - 1) * limit).limit(limit),
+            Hackathon.countDocuments(filter)
+        ]);
+        res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });
+    } catch (error) {
+        res.status(500).json({ message: "Failed to fetch hackathons" });
+    }
+};
+
+const getHackathon = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid hackathon id" });
+        }
+        const hackathon = await Hackathon.findById(req.params.id).select("-embedding");
+        if (!hackathon) return res.status(404).json({ message: "Hackathon not found" });
+        res.json(hackathon);
+    } catch (error) {
+        res.status(500).json({ message: "Failed to fetch hackathon" });
+    }
+};
+
 const recommendHackathons = async (req, res) => {
     try {
-        const techStack = parseList(req.body?.techStack);
+        const bodySkills = parseList(req.body?.techStack);
+        let profileSkills = [];
+
+        if (req.user?.userId) {
+            const user = await User.findById(req.user.userId).select("skills");
+            profileSkills = parseList(user?.skills);
+        }
+
+        const techStack = [...new Set([...profileSkills, ...bodySkills].map((s) => String(s).trim()).filter(Boolean))];
 
         if (techStack.length === 0) {
-            return res.status(400).json({ message: "Please provide your tech stack" });
+            return res.status(400).json({ message: "Please provide your skills or tech stack" });
         }
         if (techStack.length > 30) {
             return res.status(400).json({ message: "Please provide at most 30 skills" });
         }
 
-        // Fail fast (with a helpful message) when the archives have not been
-        // embedded yet, instead of returning a confusing empty result.
         const embeddedCount = await Hackathon.countDocuments({ "embedding.0": { $exists: true } });
         if (embeddedCount === 0) {
             return res.status(503).json({
@@ -67,14 +200,14 @@ const recommendHackathons = async (req, res) => {
         }
 
         const queryVector = await generateEmbedding(
-            `User skills and technologies: ${techStack.join(", ")}`
+            `Student profile skills and technologies: ${techStack.join(", ")}. Looking for hackathons matching these skills.`
         );
 
-        let recommendations = [];
+        let candidates = [];
         let method = "atlas-vector-search";
 
         try {
-            recommendations = await atlasSearch(queryVector);
+            candidates = await atlasSearch(queryVector);
         } catch (err) {
             console.warn(
                 `Atlas $vectorSearch unavailable (${err.codeName || err.message}); using local cosine search.`
@@ -82,12 +215,34 @@ const recommendHackathons = async (req, res) => {
             method = "local-cosine";
         }
 
-        // Atlas returns an empty set when the index is missing/still building,
-        // or when no document carries an embedding - fall back in that case.
-        if (recommendations.length === 0) {
-            recommendations = await localSearch(queryVector);
-            if (recommendations.length > 0) method = "local-cosine";
+        if (candidates.length === 0) {
+            candidates = await localSearch(queryVector);
+            if (candidates.length > 0) method = "local-cosine";
         }
+
+        const seen = new Set();
+        const recommendations = candidates
+            .filter((h) => h && h._id && !seen.has(String(h._id)) && (seen.add(String(h._id)) || true))
+            .filter((h) => isUsableUrl(h.officialUrl))
+            .filter((h) => !isExpired(h.deadline))
+            .map((h) => {
+                const matchedTech = overlap(techStack, h.techStack);
+                const matchedSkills = overlap(techStack, h.skills);
+                const overlapBoost = Math.min(0.25, (matchedTech.length + matchedSkills.length) * 0.03);
+                const semantic = typeof h.score === "number" ? h.score : 0;
+                const finalScore = Math.min(1, semantic + overlapBoost);
+                return {
+                    ...h,
+                    score: finalScore,
+                    semanticScore: semantic,
+                    matchLabel: matchLabel(finalScore),
+                    matchedTech,
+                    matchedSkills,
+                    reason: buildReason(matchedTech, matchedSkills)
+                };
+            })
+            .sort((a, b) => b.score - a.score)
+            .slice(0, LIMIT);
 
         res.json({
             message: "Hackathons recommended successfully",
@@ -102,4 +257,14 @@ const recommendHackathons = async (req, res) => {
     }
 };
 
-module.exports = { recommendHackathons, PROJECTION, INDEX_NAME, EMBEDDING_DIMENSIONS };
+module.exports = {
+    getHackathons,
+    getHackathon,
+    recommendHackathons,
+    bookmarkHackathon,
+    unbookmarkHackathon,
+    getSavedHackathons,
+    PROJECTION,
+    INDEX_NAME,
+    EMBEDDING_DIMENSIONS
+};

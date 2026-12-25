@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useState } from "react";
 import api, { errorMessage } from "../services/api";
 import { useToast } from "./Toast";
 import { EmptyState, Loading, Modal, PageHeader } from "./Ui";
 import { initial } from "../utils";
 
 const getId = (v) => (!v ? "" : typeof v === "string" ? v : v._id || v.id || "");
-const personName = (p) => (p && typeof p === "object" ? p.name || p.email || "Member" : "Member");
+const personName = (p) => (p && typeof p === "object" ? p.name || "Member" : "Member");
 
 function Team({ user }) {
     const { notify } = useToast();
@@ -33,13 +33,31 @@ function Team({ user }) {
     }, []);
 
     useEffect(() => {
-        load(); // eslint-disable-line react-hooks/set-state-in-effect
-    }, [load]);
+        let active = true;
+        (async () => {
+            try {
+                const { data } = await api.get("/teams");
+                if (!active) return;
+                setTeams(Array.isArray(data) ? data : []);
+                setError("");
+            } catch (err) {
+                if (active) setError(errorMessage(err, "Failed to load teams"));
+            } finally {
+                if (active) setLoading(false);
+            }
+        })();
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const isOwner = (t) => getId(t.owner) === user.id;
     const isMember = (t) => (t.members || []).some((m) => getId(m) === user.id);
 
-    const myTeams = useMemo(() => teams.filter((t) => isOwner(t) || isMember(t)), [teams, user]); // eslint-disable-line react-hooks/exhaustive-deps
+    const myTeams = useMemo(
+        () => teams.filter((t) => getId(t.owner) === user.id || (t.members || []).some((m) => getId(m) === user.id)),
+        [teams, user.id]
+    );
     const shown = tab === "my" ? myTeams : teams;
     const selected = teams.find((t) => t._id === selectedId) || null;
 
@@ -65,7 +83,7 @@ function Team({ user }) {
         setBusyId(team._id);
         try {
             await api.post(`/teams/${team._id}/${action}`);
-            notify(action === "join" ? "You joined the team" : "You left the team");
+            notify(action === "join" ? "Join request sent" : "You left the team");
             await load();
         } catch (err) {
             notify(errorMessage(err, `Could not ${action} the team`), "error");
@@ -79,7 +97,7 @@ function Team({ user }) {
             <PageHeader eyebrow="Fellowships" title="Teams" subtitle="Find teammates, build together, and turn ideas into projects." />
 
             <form className="panel form" onSubmit={create}>
-                <h2>＋ Create a team</h2>
+                <h2>Create a team</h2>
                 <div className="form-row">
                     <label>Team name
                         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Code Warriors"
@@ -91,7 +109,7 @@ function Team({ user }) {
                     </label>
                 </div>
                 <div className="form-actions">
-                    <button className="btn btn-gold" disabled={creating}>{creating ? "Creating…" : "Create team"}</button>
+                    <button className="btn btn-gold" disabled={creating}>{creating ? "Creating..." : "Create team"}</button>
                 </div>
             </form>
 
@@ -104,12 +122,12 @@ function Team({ user }) {
             </div>
 
             {loading ? (
-                <Loading text="Gathering the fellowships…" />
+                <Loading text="Gathering the fellowships..." />
             ) : error ? (
-                <EmptyState icon="⚠" title="Could not load teams" text={error}
+                <EmptyState icon="!" title="Could not load teams" text={error}
                     action={<button className="btn btn-ghost" onClick={load}>Try again</button>} />
             ) : shown.length === 0 ? (
-                <EmptyState icon="🛡️"
+                <EmptyState icon="◎"
                     title={tab === "my" ? "You haven't joined any teams yet" : "No teams yet"}
                     text={tab === "my" ? "Browse all teams and join one, or create your own." : "Be the first to create a team."}
                     action={tab === "my" && <button className="btn btn-ghost" onClick={() => setTab("all")}>Browse all teams</button>} />
@@ -130,11 +148,11 @@ function Team({ user }) {
                                     <button className="btn btn-ghost" disabled>You own this</button>
                                 ) : isMember(t) ? (
                                     <button className="btn btn-danger" disabled={busyId === t._id} onClick={() => act(t, "leave")}>
-                                        {busyId === t._id ? "Please wait…" : "Leave"}
+                                        {busyId === t._id ? "Please wait..." : "Leave"}
                                     </button>
                                 ) : (
                                     <button className="btn btn-gold" disabled={busyId === t._id} onClick={() => act(t, "join")}>
-                                        {busyId === t._id ? "Joining…" : "Join"}
+                                        {busyId === t._id ? "Sending..." : "Request to join"}
                                     </button>
                                 )}
                             </div>
@@ -159,7 +177,7 @@ function Team({ user }) {
                                     <div className="avatar">{initial(personName(m))}</div>
                                     <div>
                                         <b>{personName(m)}{getId(m) === user.id ? " (You)" : ""}</b>
-                                        <small>{getId(m) === getId(selected.owner) ? "Team owner" : "Member"}{m?.email ? ` · ${m.email}` : ""}</small>
+                                        <small>{getId(m) === getId(selected.owner) ? "Team owner" : "Member"}</small>
                                     </div>
                                 </div>
                             </li>

@@ -4,9 +4,13 @@ import { daysLeft, formatDate } from "../utils";
 
 const QUICK_SKILLS = ["React", "Node.js", "MongoDB", "Python", "AI", "Docker", "Linux", "C++", "Flutter", "TypeScript"];
 
-export function HackathonCard({ h, score }) {
+export function HackathonCard({ h, score, saved = false, onToggleSave }) {
     const left = daysLeft(h.deadline);
-    const percent = typeof score === "number" ? Math.round(score * 100) : null;
+    const hasOfficialUrl = typeof h.officialUrl === "string" && /^https?:\/\//.test(h.officialUrl);
+    const label = h.matchLabel || (typeof score === "number"
+        ? (score >= 0.75 ? "Strong match" : score >= 0.55 ? "Good match" : "Possible match")
+        : null);
+    const matched = [...new Set([...(h.matchedTech || []), ...(h.matchedSkills || [])])];
 
     return (
         <article className="card hack-card">
@@ -19,16 +23,17 @@ export function HackathonCard({ h, score }) {
                 )}
             </div>
 
-            {percent !== null && (
-                <div className="match" aria-label={`Match score ${percent} percent`}>
-                    <div className="match-head"><span>Match</span><b>{percent}%</b></div>
-                    <div className="meter"><i style={{ width: `${Math.min(100, percent)}%` }} /></div>
+            {label && (
+                <div className="match" aria-label={label}>
+                    <div className="match-head"><span>Match</span><b>{label}</b></div>
+                    {matched.length > 0 && <small className="muted">Matched skills: {matched.join(", ")}</small>}
                 </div>
             )}
 
             <h3>{h.name}</h3>
-            {h.organizer && <p className="byline">by {h.organizer}</p>}
             <p className="clamp">{h.description}</p>
+
+            {h.reason && <p className="muted"><b>Why recommended:</b> {h.reason}</p>}
 
             {h.techStack?.length > 0 && (
                 <div className="chips">{h.techStack.map((t) => <span className="chip" key={t}>{t}</span>)}</div>
@@ -41,30 +46,29 @@ export function HackathonCard({ h, score }) {
                 <span>Deadline</span>
                 <b>{formatDate(h.deadline)}</b>
             </div>
-            {(h.mode || h.location) && (
-                <div className="card-meta">
-                    <span>Mode</span>
-                    <b>
-                        {h.mode && h.location && h.location !== h.mode
-                            ? `${h.mode} · ${h.location}`
-                            : h.mode || h.location}
-                    </b>
-                </div>
-            )}
 
-            {h.officialUrl && (
-                <div className="card-actions">
-                    <a className="btn btn-gold btn-block" href={h.officialUrl} target="_blank" rel="noreferrer">
-                        Register on Unstop
+            <div className="card-actions">
+                {hasOfficialUrl ? (
+                    <a className="btn btn-gold" href={h.officialUrl} target="_blank" rel="noopener noreferrer">
+                        View Hackathon
                     </a>
-                </div>
-            )}
+                ) : (
+                    <span className="muted">Official link unavailable</span>
+                )}
+                {onToggleSave && (
+                    <button className="btn btn-ghost" type="button" onClick={() => onToggleSave(h)}>
+                        {saved ? "Saved" : "Save"}
+                    </button>
+                )}
+                {h.githubUrl && <a className="btn btn-ghost" href={h.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>}
+                {h.vercelUrl && <a className="btn btn-ghost" href={h.vercelUrl} target="_blank" rel="noopener noreferrer">Live demo</a>}
+            </div>
         </article>
     );
 }
 
-export function Recommender({ compact = false }) {
-    const [skills, setSkills] = useState("");
+export function Recommender({ compact = false, defaultSkills = [] }) {
+    const [skills, setSkills] = useState(() => (defaultSkills || []).join(", "));
     const [results, setResults] = useState(null);
     const [method, setMethod] = useState("");
     const [model, setModel] = useState("");
@@ -93,7 +97,7 @@ export function Recommender({ compact = false }) {
             setModel(data.model || "");
         } catch (err) {
             setResults(null);
-            setError(errorMessage(err, "The recommendation chamber is unavailable right now."));
+            setError(errorMessage(err, "The recommendation service is unavailable right now."));
         } finally {
             setLoading(false);
         }
@@ -105,7 +109,7 @@ export function Recommender({ compact = false }) {
                 <span className="orb" aria-hidden="true" />
                 <div>
                     <h2>AI Recommendation Chamber</h2>
-                    <p>Tell us your skills. Semantic search over hackathon embeddings finds your best-matching quests.</p>
+                    <p>Enter your skills to get hackathon recommendations based on semantic similarity and skill overlap.</p>
                 </div>
             </div>
 
@@ -113,10 +117,10 @@ export function Recommender({ compact = false }) {
                 <input
                     value={skills}
                     onChange={(e) => setSkills(e.target.value)}
-                    placeholder="React, Node.js, MongoDB…"
+                    placeholder="React, Node.js, MongoDB..."
                     aria-label="Your skills and technologies"
                 />
-                <button className="btn btn-gold" disabled={loading}>{loading ? "Consulting…" : "Find my hackathons"}</button>
+                <button className="btn btn-gold" disabled={loading}>{loading ? "Finding matches..." : "Find my hackathons"}</button>
             </form>
 
             <div className="chips quick">
@@ -129,15 +133,15 @@ export function Recommender({ compact = false }) {
 
             {results && (
                 results.length === 0 ? (
-                    <p className="muted">No matches yet. Make sure hackathon embeddings have been generated (<code>npm run seed</code>).</p>
+                    <p className="muted">No active matching hackathons found. Try different skills or update the hackathon dataset.</p>
                 ) : (
                     <>
                         <div className="results-head">
                             <b>Top {results.length} matches</b>
                             <small>
                                 {method === "atlas-vector-search"
-                                    ? "MongoDB Atlas Vector Search · cosine"
-                                    : "Semantic search · cosine similarity"}
+                                    ? "MongoDB Atlas Vector Search (cosine)"
+                                    : "Semantic search (local cosine fallback)"}
                                 {model ? ` · ${model}` : ""}
                             </small>
                         </div>

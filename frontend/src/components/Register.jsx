@@ -2,7 +2,7 @@ import { useState } from "react";
 import api, { errorMessage } from "../services/api";
 import { AuthShell, Crest } from "./Ui";
 
-function Register({ onLogin, onLoginSuccess, onBack }) {
+function Register({ onLogin, onLoginSuccess }) {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -13,8 +13,8 @@ function Register({ onLogin, onLoginSuccess, onBack }) {
         e.preventDefault();
         setError("");
 
-        if (password.length < 6) {
-            setError("Password must be at least 6 characters");
+        if (password.length < 8) {
+            setError("Password must be at least 8 characters");
             return;
         }
 
@@ -50,7 +50,7 @@ function Register({ onLogin, onLoginSuccess, onBack }) {
                 </label>
                 <label>
                     Password
-                    <input type="password" placeholder="At least 6 characters" value={password} autoComplete="new-password"
+                    <input type="password" placeholder="At least 8 characters" value={password} autoComplete="new-password"
                         onChange={(e) => setPassword(e.target.value)} required />
                 </label>
                 {error && <div className="form-error" role="alert">{error}</div>}
@@ -63,10 +63,6 @@ function Register({ onLogin, onLoginSuccess, onBack }) {
                 Already enrolled?{" "}
                 <button type="button" className="link-btn" onClick={onLogin}>Sign in</button>
             </p>
-
-            <button type="button" className="link-btn auth-back" onClick={onBack}>
-                ← Back to home
-            </button>
 
             <div className="auth-foot">
                 <span>📚 Projects</span>
