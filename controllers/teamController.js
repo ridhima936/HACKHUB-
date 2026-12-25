@@ -13,10 +13,16 @@ const dedupeTeams = (teams) => {
     const seen = new Set();
     return teams.filter((team) => {
         const ownerId = team.owner?._id?.toString?.() || team.owner?.toString?.() || "";
-        const key = `${ownerId}::${String(team.name || "").trim().toLowerCase()}`;
-        if (!ownerId || !team.name) return true;
-        if (seen.has(key)) return false;
-        seen.add(key);
+        const ownerName = typeof team.owner?.name === "string" ? team.owner.name.trim().toLowerCase() : "";
+        const teamName = String(team.name || "").trim().toLowerCase();
+        if (!teamName) return true;
+        const keyByOwnerId = ownerId ? `id:${ownerId}::${teamName}` : "";
+        const keyByOwnerName = ownerName ? `name:${ownerName}::${teamName}` : "";
+        if ((keyByOwnerId && seen.has(keyByOwnerId)) || (keyByOwnerName && seen.has(keyByOwnerName))) {
+            return false;
+        }
+        if (keyByOwnerId) seen.add(keyByOwnerId);
+        if (keyByOwnerName) seen.add(keyByOwnerName);
         return true;
     });
 };
