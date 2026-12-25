@@ -358,3 +358,13 @@ select option { background: #121a31; color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+
+@media (max-width: 360px) {
+  .main { padding: 12px; }
+  .card, .panel, .auth-card { padding: 14px; }
+  .page-head h1 { font-size: 1.6rem; }
+  .btn { width: 100%; justify-content: center; }
+  .card-actions { flex-direction: column; align-items: stretch; }
+  .toolbar { flex-direction: column; }
+}

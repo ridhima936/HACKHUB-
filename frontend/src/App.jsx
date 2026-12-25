@@ -1,4 +1,5 @@
-﻿import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import api from "./services/api";
 import Login from "./components/Login";
 import Register from "./components/Register";
@@ -12,22 +13,74 @@ import { Crest, EmptyState, Loading } from "./components/Ui";
 import { useToast } from "./components/Toast";
 
 const NAV = [
-    { id: "dashboard", icon: "⌂", label: "Great Hall", hint: "Your dashboard" },
-    { id: "projects", icon: "▣", label: "Project Library", hint: "Explore all projects" },
-    { id: "my-projects", icon: "◈", label: "My Projects", hint: "Your creations" },
-    { id: "create", icon: "+", label: "Create Project", hint: "Begin something new" },
-    { id: "teams", icon: "◎", label: "Teams", hint: "Find your fellowship" },
-    { id: "hackathons", icon: "★", label: "Hackathon Archives", hint: "Quests & AI guidance" },
-    { id: "profile", icon: "☺", label: "Profile", hint: "Your skills & details" }
+    { id: "dashboard", path: "/", icon: "⌂", label: "Great Hall", hint: "Your dashboard" },
+    { id: "projects", path: "/projects", icon: "▣", label: "Project Library", hint: "Explore all projects" },
+    { id: "my-projects", path: "/my-projects", icon: "◈", label: "My Projects", hint: "Your creations" },
+    { id: "create", path: "/create", icon: "+", label: "Create Project", hint: "Begin something new" },
+    { id: "teams", path: "/teams", icon: "◎", label: "Teams", hint: "Find your fellowship" },
+    { id: "hackathons", path: "/hackathons", icon: "★", label: "Hackathon Archives", hint: "Quests & AI guidance" },
+    { id: "profile", path: "/profile", icon: "☺", label: "Profile", hint: "Your skills & details" }
 ];
+
+function Shell({ user, logout, onUserUpdate }) {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const navigate = useNavigate();
+    const location = useLocation();
+    const go = (path) => { navigate(path); setMenuOpen(false); window.scrollTo({ top: 0 }); };
+
+    return (
+        <div className="app-shell">
+            <div className="mobile-bar">
+                <button className="icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">☰</button>
+                <span className="mobile-title">HackHub</span>
+                <Crest size={30} />
+            </div>
+            {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
+            <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
+                <div className="brand">
+                    <Crest />
+                    <div>
+                        <strong>HackHub</strong>
+                        <span>The Developer Academy</span>
+                    </div>
+                </div>
+                <nav className="nav">
+                    {NAV.map((item) => (
+                        <button key={item.id} className={`nav-item ${location.pathname === item.path ? "active" : ""}`} onClick={() => go(item.path)}>
+                            <span className="nav-icon">{item.icon}</span>
+                            <span className="nav-text"><b>{item.label}</b><small>{item.hint}</small></span>
+                        </button>
+                    ))}
+                </nav>
+                <div className="sidebar-foot">
+                    <div className="student">
+                        <div className="avatar">{(user?.name || "?").charAt(0).toUpperCase()}</div>
+                        <div className="student-info"><b>{user?.name || "Student"}</b><small>{user?.email}</small></div>
+                    </div>
+                    <button className="btn btn-ghost btn-block" onClick={logout}>Leave the Academy</button>
+                </div>
+            </aside>
+            <main className="main">
+                <Routes>
+                    <Route path="/" element={<Dashboard user={user} go={(id) => go(NAV.find((n) => n.id === id)?.path || "/")} />} />
+                    <Route path="/projects" element={<Projects key="all" mode="all" user={user} onCreate={() => go("/create")} />} />
+                    <Route path="/my-projects" element={<Projects key="mine" mode="mine" user={user} onCreate={() => go("/create")} />} />
+                    <Route path="/create" element={<CreateProject onDone={() => go("/my-projects")} />} />
+                    <Route path="/teams" element={<Team user={user} />} />
+                    <Route path="/hackathons" element={<Hackathons user={user} />} />
+                    <Route path="/profile" element={<Profile user={user} onUserUpdate={onUserUpdate} />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                </Routes>
+            </main>
+        </div>
+    );
+}
 
 function App() {
     const { notify } = useToast();
     const [token, setToken] = useState(() => localStorage.getItem("token"));
     const [user, setUser] = useState(null);
     const [authMode, setAuthMode] = useState("login");
-    const [view, setView] = useState("dashboard");
-    const [menuOpen, setMenuOpen] = useState(false);
     const [loadError, setLoadError] = useState("");
     const [reloadKey, setReloadKey] = useState(0);
 
@@ -36,33 +89,20 @@ function App() {
         setToken(null);
         setUser(null);
         setLoadError("");
-        setView("dashboard");
         setAuthMode("login");
-        setMenuOpen(false);
     }, []);
 
     useEffect(() => {
         if (!token) return;
         let cancelled = false;
         api.get("/auth/me")
-            .then((res) => {
-                if (!cancelled) setUser({ ...res.data.user, id: res.data.user._id });
-            })
-            .catch((err) => {
-                if (!cancelled && err?.response?.status !== 401) {
-                    setLoadError("We could not reach the academy servers.");
-                }
-            });
-        return () => {
-            cancelled = true;
-        };
+            .then((res) => { if (!cancelled) setUser({ ...res.data.user, id: res.data.user._id }); })
+            .catch((err) => { if (!cancelled && err?.response?.status !== 401) setLoadError("We could not reach the academy servers."); });
+        return () => { cancelled = true; };
     }, [token, reloadKey]);
 
     useEffect(() => {
-        const onForcedLogout = () => {
-            logout();
-            notify("Your session has ended. Please sign in again.", "error");
-        };
+        const onForcedLogout = () => { logout(); notify("Your session has ended. Please sign in again.", "error"); };
         window.addEventListener("hackhub:logout", onForcedLogout);
         return () => window.removeEventListener("hackhub:logout", onForcedLogout);
     }, [logout, notify]);
@@ -73,110 +113,23 @@ function App() {
         setToken(newToken);
     };
 
-    const retryProfile = () => {
-        setLoadError("");
-        setReloadKey((k) => k + 1);
-    };
-
-    const go = (id) => {
-        setView(id);
-        setMenuOpen(false);
-        window.scrollTo({ top: 0 });
-    };
-
     if (!token) {
-        return authMode === "login" ? (
-            <Login onRegister={() => setAuthMode("register")} onLoginSuccess={handleLoginSuccess} />
-        ) : (
-            <Register onLogin={() => setAuthMode("login")} onLoginSuccess={handleLoginSuccess} />
-        );
+        return authMode === "login"
+            ? <Login onRegister={() => setAuthMode("register")} onLoginSuccess={handleLoginSuccess} />
+            : <Register onLogin={() => setAuthMode("login")} onLoginSuccess={handleLoginSuccess} />;
     }
 
-    const renderView = () => {
-        if (!user) {
-            if (loadError) {
-                return (
-                    <EmptyState
-                        icon="!"
-                        title="Could not load your profile"
-                        text={loadError}
-                        action={
-                            <button className="btn btn-gold" onClick={retryProfile}>
-                                Try again
-                            </button>
-                        }
-                    />
-                );
-            }
-            return <Loading text="Opening the academy gates..." />;
+    if (!user) {
+        if (loadError) {
+            return <EmptyState icon="!" title="Could not load your profile" text={loadError} action={<button className="btn btn-gold" onClick={() => { setLoadError(""); setReloadKey((k) => k + 1); }}>Try again</button>} />;
         }
-        switch (view) {
-            case "projects":
-                return <Projects key="all" mode="all" user={user} onCreate={() => go("create")} />;
-            case "my-projects":
-                return <Projects key="mine" mode="mine" user={user} onCreate={() => go("create")} />;
-            case "create":
-                return <CreateProject onDone={() => go("my-projects")} />;
-            case "teams":
-                return <Team user={user} />;
-            case "hackathons":
-                return <Hackathons user={user} />;
-            case "profile":
-                return <Profile user={user} onUserUpdate={setUser} />;
-            default:
-                return <Dashboard user={user} go={go} />;
-        }
-    };
+        return <Loading text="Opening the academy gates..." />;
+    }
 
     return (
-        <div className="app-shell">
-            <div className="mobile-bar">
-                <button className="icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">☰</button>
-                <span className="mobile-title">HackHub</span>
-                <Crest size={30} />
-            </div>
-
-            {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
-
-            <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
-                <div className="brand">
-                    <Crest />
-                    <div>
-                        <strong>HackHub</strong>
-                        <span>The Developer Academy</span>
-                    </div>
-                </div>
-
-                <nav className="nav">
-                    {NAV.map((item) => (
-                        <button
-                            key={item.id}
-                            className={`nav-item ${view === item.id ? "active" : ""}`}
-                            onClick={() => go(item.id)}
-                        >
-                            <span className="nav-icon">{item.icon}</span>
-                            <span className="nav-text">
-                                <b>{item.label}</b>
-                                <small>{item.hint}</small>
-                            </span>
-                        </button>
-                    ))}
-                </nav>
-
-                <div className="sidebar-foot">
-                    <div className="student">
-                        <div className="avatar">{(user?.name || "?").charAt(0).toUpperCase()}</div>
-                        <div className="student-info">
-                            <b>{user?.name || "Student"}</b>
-                            <small>{user?.email}</small>
-                        </div>
-                    </div>
-                    <button className="btn btn-ghost btn-block" onClick={logout}>Leave the Academy</button>
-                </div>
-            </aside>
-
-            <main className="main">{renderView()}</main>
-        </div>
+        <BrowserRouter>
+            <Shell user={user} logout={logout} onUserUpdate={setUser} />
+        </BrowserRouter>
     );
 }
 
