@@ -2,6 +2,7 @@
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const rateLimit = require("express-rate-limit");
 const connectDB = require("./config/db");
 const { preloadModel } = require("./services/embeddingService");
 
@@ -42,6 +43,14 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: "100kb" }));
 
+const recommendLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many recommendation requests. Please try again later." }
+});
+
 const DB_STATES = ["disconnected", "connected", "connecting", "disconnecting"];
 
 app.get("/", (req, res) => res.json({ message: "HackHub API is running" }));
@@ -57,6 +66,7 @@ app.get("/api/health", (req, res) =>
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectRoutes);
 app.use("/api/teams", teamRoutes);
+app.use("/api/hackathons/recommend", recommendLimiter);
 app.use("/api/hackathons", hackathonRoutes);
 
 app.use((req, res) => res.status(404).json({ message: "Route not found" }));
