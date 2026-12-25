@@ -1,0 +1,202 @@
+const Hackathon = require("../models/Hackathon");
+const User = require("../models/User");
+const { generateEmbedding, MODEL, EMBEDDING_DIMENSIONS } = require("../services/embeddingService");
+const { escapeRegex, isValidId, parseList } = require("../utils/helpers");
+const { rankByCosine } = require("../utils/vector");
+
+const INDEX_NAME = "hackathon_vector_index";
+const LIMIT = 5;
+
+const PROJECTION = {
+    name: 1,
+    description: 1,
+    techStack: 1,
+    skills: 1,
+    deadline: 1,
+    platform: 1,
+    officialUrl: 1,
+    githubUrl: 1,
+    vercelUrl: 1
+};
+
+const normalize = (values = []) =>
+    [...new Set(values.map((v) => String(v).trim().toLowerCase()).filter(Boolean))];
+
+const overlap = (userSkills, hackathonSkills = []) => {
+    const user = new Set(normalize(userSkills));
+    const hack = normalize(hackathonSkills);
+    return hack.filter((s) => user.has(s));
+};
+
+const isUsableUrl = (value) => {
+    if (typeof value !== "string" || !value.trim()) return false;
+    try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:";
+    } catch {
+        return false;
+    }
+};
+
+const isExpired = (deadline) => {
+    if (!deadline) return false;
+    const d = new Date(deadline);
+    if (Number.isNaN(d.getTime())) return false;
+    return d < new Date();
+};
+
+const buildReason = (matchedTech, matchedSkills) => {
+    const parts = [];
+    if (matchedTech.length) parts.push(`tech stack match: ${matchedTech.slice(0, 4).join(", ")}`);
+    if (matchedSkills.length) parts.push(`skill match: ${matchedSkills.slice(0, 4).join(", ")}`);
+    if (parts.length === 0) return "Recommended based on semantic similarity to your profile.";
+    return `Recommended because of ${parts.join(" and ")}.`;
+};
+
+const atlasSearch = (queryVector) =>
+    Hackathon.aggregate([
+        {
+            $vectorSearch: {
+                index: INDEX_NAME,
+                path: "embedding",
+                queryVector,
+                numCandidates: 50,
+                limit: 20
+            }
+        },
+        { $project: { ...PROJECTION, score: { $meta: "vectorSearchScore" } } }
+    ]);
+
+const localSearch = async (queryVector, limit = 20) => {
+    const docs = await Hackathon.find({ "embedding.0": { $exists: true } }).lean();
+    return rankByCosine(queryVector, docs, limit);
+};
+
+const getHackathons = async (req, res) => {
+    try {
+        const { search, techStack } = req.query;
+        const filter = {};
+
+        if (search) {
+            const rx = new RegExp(escapeRegex(search), "i");
+            filter.$or = [{ name: rx }, { description: rx }, { techStack: rx }, { skills: rx }];
+        }
+        if (techStack) {
+            filter.techStack = new RegExp(`^${escapeRegex(techStack)}$`, "i");
+        }
+
+        const hackathons = await Hackathon.find(filter)
+            .select("-embedding")
+            .sort({ deadline: 1 });
+        res.json(hackathons);
+    } catch (error) {
+        res.status(500).json({ message: "Failed to fetch hackathons" });
+    }
+};
+
+const getHackathon = async (req, res) => {
+    try {
+        if (!isValidId(req.params.id)) {
+            return res.status(400).json({ message: "Invalid hackathon id" });
+        }
+        const hackathon = await Hackathon.findById(req.params.id).select("-embedding");
+        if (!hackathon) return res.status(404).json({ message: "Hackathon not found" });
+        res.json(hackathon);
+    } catch (error) {
+        res.status(500).json({ message: "Failed to fetch hackathon" });
+    }
+};
+
+const recommendHackathons = async (req, res) => {
+    try {
+        const bodySkills = parseList(req.body?.techStack);
+        let profileSkills = [];
+
+        if (req.user?.userId) {
+            const user = await User.findById(req.user.userId).select("skills");
+            profileSkills = parseList(user?.skills);
+        }
+
+        const techStack = [...new Set([...profileSkills, ...bodySkills].map((s) => String(s).trim()).filter(Boolean))];
+
+        if (techStack.length === 0) {
+            return res.status(400).json({ message: "Please provide your skills or tech stack" });
+        }
+        if (techStack.length > 30) {
+            return res.status(400).json({ message: "Please provide at most 30 skills" });
+        }
+
+        const embeddedCount = await Hackathon.countDocuments({ "embedding.0": { $exists: true } });
+        if (embeddedCount === 0) {
+            return res.status(503).json({
+                message: "No hackathon embeddings found yet. Run `npm run seed` on the server to build the semantic index.",
+                method: "unavailable",
+                recommendations: []
+            });
+        }
+
+        const queryVector = await generateEmbedding(
+            `Student profile skills and technologies: ${techStack.join(", ")}. Looking for hackathons matching these skills.`
+        );
+
+        let candidates = [];
+        let method = "atlas-vector-search";
+
+        try {
+            candidates = await atlasSearch(queryVector);
+        } catch (err) {
+            console.warn(
+                `Atlas $vectorSearch unavailable (${err.codeName || err.message}); using local cosine search.`
+            );
+            method = "local-cosine";
+        }
+
+        if (candidates.length === 0) {
+            candidates = await localSearch(queryVector);
+            if (candidates.length > 0) method = "local-cosine";
+        }
+
+        const seen = new Set();
+        const recommendations = candidates
+            .filter((h) => h && h._id && !seen.has(String(h._id)) && (seen.add(String(h._id)) || true))
+            .filter((h) => isUsableUrl(h.officialUrl))
+            .filter((h) => !isExpired(h.deadline))
+            .map((h) => {
+                const matchedTech = overlap(techStack, h.techStack);
+                const matchedSkills = overlap(techStack, h.skills);
+                const overlapBoost = Math.min(0.25, (matchedTech.length + matchedSkills.length) * 0.03);
+                const semantic = typeof h.score === "number" ? h.score : 0;
+                const finalScore = Math.min(1, semantic + overlapBoost);
+                return {
+                    ...h,
+                    score: finalScore,
+                    semanticScore: semantic,
+                    matchedTech,
+                    matchedSkills,
+                    reason: buildReason(matchedTech, matchedSkills)
+                };
+            })
+            .sort((a, b) => b.score - a.score)
+            .slice(0, LIMIT);
+
+        res.json({
+            message: "Hackathons recommended successfully",
+            method,
+            model: MODEL,
+            total: embeddedCount,
+            recommendations
+        });
+    } catch (error) {
+        console.error("RAG recommendation error:", error.message);
+        res.status(500).json({ message: "Failed to generate recommendations" });
+    }
+};
+
+module.exports = {
+    getHackathons,
+    getHackathon,
+    recommendHackathons,
+    PROJECTION,
+    INDEX_NAME,
+    EMBEDDING_DIMENSIONS
+};
