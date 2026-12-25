@@ -44,48 +44,6 @@
     "deadline": "2026-12-31"
   },
   {
-    "name": "CodewithChat AI Dev Challenge: Build, Launch & Monetize with Vibe Coding",
-    "description": "An online challenge by CodewithChat for building and launching AI-powered web products with a focus on product thinking and monetization.",
-    "techStack": [
-      "React",
-      "TypeScript",
-      "Python",
-      "AI"
-    ],
-    "skills": [
-      "Artificial Intelligence",
-      "Web Development",
-      "Product Thinking",
-      "Software Development"
-    ],
-    "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/codewithchat-ai-dev-challenge-build-launch-monetize-with-vibe-coding-codewithchat-1769081",
-    "githubUrl": null,
-    "vercelUrl": null,
-    "deadline": "2026-10-29"
-  },
-  {
-    "name": "AI Vibeathon 2026: 24-Hour AI Hackathon",
-    "description": "A 24-hour AI hackathon by DotRepo where teams build functional AI-powered prototypes across mobility, smart living, productivity, and developer tools.",
-    "techStack": [
-      "Python",
-      "AI",
-      "React",
-      "Node.js"
-    ],
-    "skills": [
-      "Artificial Intelligence",
-      "Machine Learning",
-      "Generative AI",
-      "Problem Solving"
-    ],
-    "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/ai-vibeathon-2026-24-hour-ai-hackathon-dotrepo-1789431",
-    "githubUrl": null,
-    "vercelUrl": null,
-    "deadline": "2026-11-24"
-  },
-  {
     "name": "The Code Vibes Hackathon 2.0",
     "description": "A national-level online hackathon by THE CODE VIBES covering AI/ML, web development, app development, cybersecurity, and open innovation.",
     "techStack": [
@@ -108,28 +66,6 @@
     "deadline": "2027-01-10"
   },
   {
-    "name": "CodeWarriors India 2026 - National Hackathon",
-    "description": "A national online hackathon by BuildX with tracks including Agentic AI and full-stack product engineering.",
-    "techStack": [
-      "React",
-      "Node.js",
-      "MongoDB",
-      "AI",
-      "TypeScript"
-    ],
-    "skills": [
-      "Full Stack",
-      "Agentic AI",
-      "Software Development",
-      "Problem Solving"
-    ],
-    "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/codewarriors-india-2026-national-hackathon-buildx-1817737",
-    "githubUrl": null,
-    "vercelUrl": null,
-    "deadline": "2026-12-16"
-  },
-  {
     "name": "BuildWithBold India 2026 - National Hackathon",
     "description": "A BuildX national hackathon focused on Agentic AI and full-stack product engineering, with idea, development, and final improvement rounds.",
     "techStack": [
@@ -150,27 +86,5 @@
     "githubUrl": null,
     "vercelUrl": null,
     "deadline": "2026-12-28"
-  },
-  {
-    "name": "National Online Hackathon 2026",
-    "description": "A free online hackathon by EDXcellence LLP covering AI/ML, data science, full-stack web development, cybersecurity, IoT, and open innovation.",
-    "techStack": [
-      "Python",
-      "React",
-      "Node.js",
-      "MongoDB",
-      "AI"
-    ],
-    "skills": [
-      "Data Science",
-      "Web Development",
-      "Cybersecurity",
-      "Machine Learning"
-    ],
-    "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/national-online-hackathon-2026-edxcellence-llp-1790680",
-    "githubUrl": null,
-    "vercelUrl": null,
-    "deadline": "2026-11-30"
   }
 ]
