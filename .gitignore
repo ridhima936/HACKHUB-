@@ -1,4 +1,4 @@
-# ---- Dependencies ----
+﻿# ---- Dependencies ----
 node_modules/
 frontend/node_modules/
 
@@ -29,7 +29,6 @@ pnpm-debug.log*
 # ---- ML model cache (@xenova/transformers) ----
 .cache/
 **/.cache/
-models/
 
 # ---- Editors / OS ----
 .vscode/*
