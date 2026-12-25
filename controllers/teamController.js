@@ -9,6 +9,18 @@ const cleanSkills = (value) => {
     return [...new Set(skills)].slice(0, 20);
 };
 
+const dedupeTeams = (teams) => {
+    const seen = new Set();
+    return teams.filter((team) => {
+        const ownerId = team.owner?._id?.toString?.() || team.owner?.toString?.() || "";
+        const key = `${ownerId}::${String(team.name || "").trim().toLowerCase()}`;
+        if (!ownerId || !team.name) return true;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
+};
+
 const getTeams = async (req, res) => {
     try {
         const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
@@ -30,13 +42,12 @@ const getTeams = async (req, res) => {
             .populate("joinRequests.user", "name");
 
         if (!wantsPaging) {
-            const teams = await query;
+            const teams = dedupeTeams(await query);
             return res.json(teams);
         }
-        const [items, total] = await Promise.all([
-            query.skip((page - 1) * limit).limit(limit),
-            Team.countDocuments(filter)
-        ]);
+        const teams = dedupeTeams(await query);
+        const total = teams.length;
+        const items = teams.slice((page - 1) * limit, page * limit);
         res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });
     } catch (error) {
         res.status(500).json({ message: "Failed to fetch teams" });
@@ -59,6 +70,11 @@ const createTeam = async (req, res) => {
         }
         if (maxMembers < 2 || maxMembers > 20) {
             return res.status(400).json({ message: "maxMembers must be between 2 and 20" });
+        }
+
+        const existing = await Team.findOne({ owner: req.user.userId, name: new RegExp(`^${escapeRegex(name)}$`, "i") });
+        if (existing) {
+            return res.status(400).json({ message: "You already created a team with this name" });
         }
 
         const team = await Team.create({
@@ -182,7 +198,7 @@ const approveJoinRequest = async (req, res) => {
                 $set: { "joinRequests.$[req].status": "approved" }
             },
             {
-                returnDocument: 'after',
+                returnDocument: "after",
                 arrayFilters: [{ "req.user": req.params.userId, "req.status": "pending" }]
             }
         );

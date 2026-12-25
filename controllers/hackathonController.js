@@ -86,7 +86,7 @@ const bookmarkHackathon = async (req, res) => {
         const user = await User.findByIdAndUpdate(
             req.user.userId,
             { $addToSet: { savedHackathons: hackathon._id } },
-            { new: true }
+            { returnDocument: "after" }
         ).select("savedHackathons");
         res.json({ message: "Hackathon bookmarked", savedHackathons: user?.savedHackathons || [] });
     } catch (error) {
@@ -100,7 +100,7 @@ const unbookmarkHackathon = async (req, res) => {
         const user = await User.findByIdAndUpdate(
             req.user.userId,
             { $pull: { savedHackathons: req.params.id } },
-            { new: true }
+            { returnDocument: "after" }
         ).select("savedHackathons");
         res.json({ message: "Bookmark removed", savedHackathons: user?.savedHackathons || [] });
     } catch (error) {
@@ -125,6 +125,7 @@ const getHackathons = async (req, res) => {
     try {
         const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
         const techStack = typeof req.query.techStack === "string" ? req.query.techStack.trim() : "";
+        const includeExpired = req.query.includeExpired === "true";
         const filter = {};
 
         if (search) {
@@ -135,6 +136,9 @@ const getHackathons = async (req, res) => {
         if (techStack) {
             if (techStack.length > 60) return res.status(400).json({ message: "Tech stack filter is too long" });
             filter.techStack = new RegExp(`^${escapeRegex(techStack)}$`, "i");
+        }
+        if (!includeExpired) {
+            filter.deadline = { $type: "date", $gte: new Date() };
         }
 
         const pageRaw = req.query.page;
