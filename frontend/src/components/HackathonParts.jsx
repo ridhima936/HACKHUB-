@@ -6,8 +6,11 @@ const QUICK_SKILLS = ["React", "Node.js", "MongoDB", "Python", "AI", "Docker", "
 
 export function HackathonCard({ h, score, saved = false, onToggleSave }) {
     const left = daysLeft(h.deadline);
-    const percent = typeof score === "number" ? Math.round(score * 100) : null;
     const hasOfficialUrl = typeof h.officialUrl === "string" && /^https?:\/\//.test(h.officialUrl);
+    const label = h.matchLabel || (typeof score === "number"
+        ? (score >= 0.75 ? "Strong match" : score >= 0.55 ? "Good match" : "Possible match")
+        : null);
+    const matched = [...new Set([...(h.matchedTech || []), ...(h.matchedSkills || [])])];
 
     return (
         <article className="card hack-card">
@@ -20,10 +23,10 @@ export function HackathonCard({ h, score, saved = false, onToggleSave }) {
                 )}
             </div>
 
-            {percent !== null && (
-                <div className="match" aria-label={`Match score ${percent} percent`}>
-                    <div className="match-head"><span>Match</span><b>{percent}%</b></div>
-                    <div className="meter"><i style={{ width: `${Math.min(100, percent)}%` }} /></div>
+            {label && (
+                <div className="match" aria-label={label}>
+                    <div className="match-head"><span>Match</span><b>{label}</b></div>
+                    {matched.length > 0 && <small className="muted">Matched skills: {matched.join(", ")}</small>}
                 </div>
             )}
 

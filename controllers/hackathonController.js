@@ -53,6 +53,12 @@ const buildReason = (matchedTech, matchedSkills) => {
     return `Recommended because of ${parts.join(" and ")}.`;
 };
 
+const matchLabel = (score) => {
+    if (score >= 0.75) return "Strong match";
+    if (score >= 0.55) return "Good match";
+    return "Possible match";
+};
+
 const atlasSearch = (queryVector) =>
     Hackathon.aggregate([
         {
@@ -229,6 +235,7 @@ const recommendHackathons = async (req, res) => {
                     ...h,
                     score: finalScore,
                     semanticScore: semantic,
+                    matchLabel: matchLabel(finalScore),
                     matchedTech,
                     matchedSkills,
                     reason: buildReason(matchedTech, matchedSkills)
