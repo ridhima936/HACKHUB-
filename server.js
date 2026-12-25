@@ -2,7 +2,7 @@
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
-const rateLimit = require("express-rate-limit");
+const { rateLimit } = require("express-rate-limit");
 const connectDB = require("./config/db");
 const { preloadModel } = require("./services/embeddingService");
 

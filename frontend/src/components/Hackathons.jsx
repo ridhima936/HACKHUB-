@@ -3,7 +3,7 @@ import api, { errorMessage } from "../services/api";
 import { EmptyState, Loading, PageHeader } from "./Ui";
 import { HackathonCard, Recommender } from "./HackathonParts";
 
-function Hackathons() {
+function Hackathons({ user }) {
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -48,7 +48,7 @@ function Hackathons() {
             <PageHeader eyebrow="The Hackathon Archives" title="Discover Your Next Quest"
                 subtitle="Browse every challenge, or let the AI chamber match them to your skills." />
 
-            <Recommender />
+            <Recommender defaultSkills={user?.skills || []} />
 
             <div className="section-title">
                 <h2>All Hackathons</h2>

@@ -59,8 +59,8 @@ export function HackathonCard({ h, score }) {
     );
 }
 
-export function Recommender({ compact = false }) {
-    const [skills, setSkills] = useState("");
+export function Recommender({ compact = false, defaultSkills = [] }) {
+    const [skills, setSkills] = useState(() => (defaultSkills || []).join(", "));
     const [results, setResults] = useState(null);
     const [method, setMethod] = useState("");
     const [model, setModel] = useState("");

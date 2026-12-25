@@ -7,6 +7,7 @@ import Projects from "./components/Projects";
 import CreateProject from "./components/CreateProject";
 import Team from "./components/Team";
 import Hackathons from "./components/Hackathons";
+import Profile from "./components/Profile";
 import { Crest, EmptyState, Loading } from "./components/Ui";
 import { useToast } from "./components/Toast";
 
@@ -16,7 +17,8 @@ const NAV = [
     { id: "my-projects", icon: "◈", label: "My Projects", hint: "Your creations" },
     { id: "create", icon: "+", label: "Create Project", hint: "Begin something new" },
     { id: "teams", icon: "◎", label: "Teams", hint: "Find your fellowship" },
-    { id: "hackathons", icon: "★", label: "Hackathon Archives", hint: "Quests & AI guidance" }
+    { id: "hackathons", icon: "★", label: "Hackathon Archives", hint: "Quests & AI guidance" },
+    { id: "profile", icon: "☺", label: "Profile", hint: "Your skills & details" }
 ];
 
 function App() {
@@ -118,7 +120,9 @@ function App() {
             case "teams":
                 return <Team user={user} />;
             case "hackathons":
-                return <Hackathons />;
+                return <Hackathons user={user} />;
+            case "profile":
+                return <Profile user={user} onUserUpdate={setUser} />;
             default:
                 return <Dashboard user={user} go={go} />;
         }

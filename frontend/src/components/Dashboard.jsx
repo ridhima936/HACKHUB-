@@ -98,7 +98,7 @@ function Dashboard({ user, go }) {
                 </div>
             </div>
 
-            <Recommender compact />
+            <Recommender compact defaultSkills={user?.skills || []} />
         </section>
     );
 }

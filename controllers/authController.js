@@ -98,4 +98,43 @@ const getMe = async (req, res) => {
     }
 };
 
-module.exports = { registerUser, loginUser, getMe };
+const updateMe = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.userId);
+        if (!user) return res.status(404).json({ message: "User not found" });
+
+        if (req.body?.name !== undefined) {
+            if (typeof req.body.name !== "string") return res.status(400).json({ message: "Name must be a string" });
+            const name = req.body.name.trim();
+            if (name.length < 3 || name.length > 60) return res.status(400).json({ message: "Name must be between 3 and 60 characters" });
+            user.name = name;
+        }
+
+        if (req.body?.skills !== undefined) {
+            const raw = req.body.skills;
+            const skills = Array.isArray(raw)
+                ? raw
+                : typeof raw === "string"
+                    ? raw.split(",")
+                    : null;
+            if (!skills) return res.status(400).json({ message: "Skills must be an array or comma-separated string" });
+            const cleaned = [...new Set(skills.map((s) => String(s).trim()).filter(Boolean))];
+            if (cleaned.length > 30) return res.status(400).json({ message: "You can add at most 30 skills" });
+            if (cleaned.some((s) => s.length > 40)) return res.status(400).json({ message: "Each skill must be at most 40 characters" });
+            user.skills = cleaned;
+        }
+
+        await user.save();
+        res.json({
+            message: "Profile updated successfully",
+            user: { id: user._id, name: user.name, email: user.email, skills: user.skills || [] }
+        });
+    } catch (error) {
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ message: Object.values(error.errors).map((e) => e.message).join(". ") });
+        }
+        res.status(500).json({ message: "Failed to update profile" });
+    }
+};
+
+module.exports = { registerUser, loginUser, getMe, updateMe };
