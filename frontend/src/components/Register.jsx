@@ -13,8 +13,8 @@ function Register({ onLogin, onLoginSuccess }) {
         e.preventDefault();
         setError("");
 
-        if (password.length < 6) {
-            setError("Password must be at least 6 characters");
+        if (password.length < 8) {
+            setError("Password must be at least 8 characters");
             return;
         }
 
@@ -50,7 +50,7 @@ function Register({ onLogin, onLoginSuccess }) {
                 </label>
                 <label>
                     Password
-                    <input type="password" placeholder="At least 6 characters" value={password} autoComplete="new-password"
+                    <input type="password" placeholder="At least 8 characters" value={password} autoComplete="new-password"
                         onChange={(e) => setPassword(e.target.value)} required />
                 </label>
                 {error && <div className="form-error" role="alert">{error}</div>}

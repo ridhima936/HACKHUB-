@@ -1,9 +1,19 @@
-﻿const Team = require("../models/Team");
+const Team = require("../models/Team");
 const { isValidId } = require("../utils/helpers");
+
+const asString = (v) => (typeof v === "string" ? v.trim() : "");
 
 const createTeam = async (req, res) => {
     try {
-        const { name, description } = req.body || {};
+        const name = asString(req.body?.name);
+        const description = asString(req.body?.description);
+
+        if (name.length < 3 || name.length > 60) {
+            return res.status(400).json({ message: "Team name must be between 3 and 60 characters" });
+        }
+        if (description.length > 500) {
+            return res.status(400).json({ message: "Description must be at most 500 characters" });
+        }
 
         const team = await Team.create({
             name,
@@ -16,14 +26,11 @@ const createTeam = async (req, res) => {
             message: "Team created successfully",
             team
         });
-
     } catch (error) {
         if (error.name === "ValidationError") {
             return res.status(400).json({
                 message: "Validation failed",
-                errors: Object.values(error.errors).map(
-                    err => err.message
-                )
+                errors: Object.values(error.errors).map((err) => err.message)
             });
         }
 
@@ -32,6 +39,7 @@ const createTeam = async (req, res) => {
         });
     }
 };
+
 const joinTeam = async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
@@ -40,36 +48,28 @@ const joinTeam = async (req, res) => {
         const team = await Team.findById(req.params.id);
 
         if (!team) {
-            return res.status(404).json({
-                message: "Team not found"
-            });
+            return res.status(404).json({ message: "Team not found" });
         }
 
-        const alreadyMember = team.members.some(
-            member => member.toString() === req.user.userId
-        );
-
+        const alreadyMember = team.members.some((member) => member.toString() === req.user.userId);
         if (alreadyMember) {
-            return res.status(400).json({
-                message: "You are already a member of this team"
-            });
+            return res.status(400).json({ message: "You are already a member of this team" });
         }
 
         team.members.push(req.user.userId);
-
         await team.save();
 
         res.json({
             message: "Joined team successfully",
             team
         });
-
     } catch (error) {
         res.status(500).json({
             message: "Failed to join team"
         });
     }
 };
+
 const leaveTeam = async (req, res) => {
     try {
         if (!isValidId(req.params.id)) {
@@ -78,9 +78,7 @@ const leaveTeam = async (req, res) => {
         const team = await Team.findById(req.params.id);
 
         if (!team) {
-            return res.status(404).json({
-                message: "Team not found"
-            });
+            return res.status(404).json({ message: "Team not found" });
         }
 
         if (!team.members.some((m) => m.toString() === req.user.userId)) {
@@ -88,28 +86,23 @@ const leaveTeam = async (req, res) => {
         }
 
         if (team.owner.toString() === req.user.userId) {
-            return res.status(400).json({
-                message: "Team owner cannot leave the team"
-            });
+            return res.status(400).json({ message: "Team owner cannot leave the team" });
         }
 
-        team.members = team.members.filter(
-            member => member.toString() !== req.user.userId
-        );
-
+        team.members = team.members.filter((member) => member.toString() !== req.user.userId);
         await team.save();
 
         res.json({
             message: "Left team successfully",
             team
         });
-
     } catch (error) {
         res.status(500).json({
             message: "Failed to leave team"
         });
     }
 };
+
 const getTeams = async (req, res) => {
     try {
         const teams = await Team.find()
@@ -118,13 +111,13 @@ const getTeams = async (req, res) => {
             .populate("members", "name");
 
         res.json(teams);
-
     } catch (error) {
         res.status(500).json({
             message: "Failed to fetch teams"
         });
     }
 };
+
 module.exports = {
     createTeam,
     getTeams,

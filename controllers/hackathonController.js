@@ -74,14 +74,17 @@ const localSearch = async (queryVector, limit = 20) => {
 
 const getHackathons = async (req, res) => {
     try {
-        const { search, techStack } = req.query;
+        const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+        const techStack = typeof req.query.techStack === "string" ? req.query.techStack.trim() : "";
         const filter = {};
 
         if (search) {
+            if (search.length > 100) return res.status(400).json({ message: "Search query is too long" });
             const rx = new RegExp(escapeRegex(search), "i");
             filter.$or = [{ name: rx }, { description: rx }, { techStack: rx }, { skills: rx }];
         }
         if (techStack) {
+            if (techStack.length > 60) return res.status(400).json({ message: "Tech stack filter is too long" });
             filter.techStack = new RegExp(`^${escapeRegex(techStack)}$`, "i");
         }
 
