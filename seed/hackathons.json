@@ -86,5 +86,124 @@
     "githubUrl": null,
     "vercelUrl": null,
     "deadline": "2026-12-28"
+  },
+  {
+    "name": "HACKWARTS: THE 24-HOUR HACKATHON",
+    "description": "A 24-hour hackathon by Inderprastha Engineering College where teams build solutions across multiple problem statements.",
+    "techStack": [
+      "React",
+      "Node.js",
+      "Python",
+      "AI"
+    ],
+    "skills": [
+      "Problem Solving",
+      "Web Development",
+      "Software Development"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/hackwarts-the-24-hour-hackathon-inderprastha-engineering-college-ghaziabad-1882531",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-30"
+  },
+  {
+    "name": "Zenithon 2.0 - Zenith of Hacks Burst of Ideas",
+    "description": "A hackathon by Panimalar Engineering College focused on innovative software ideas and rapid prototyping.",
+    "techStack": [
+      "React",
+      "Node.js",
+      "Python",
+      "JavaScript"
+    ],
+    "skills": [
+      "Web Development",
+      "Problem Solving",
+      "Innovation"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/zenithon-20-zenith-of-hacks-burst-of-ideas-panimalar-engineering-college-pec-chennai-1891302",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-08"
+  },
+  {
+    "name": "CodeQuest",
+    "description": "A coding hackathon by Anil Neerukonda Institute of Technology and Sciences for student developers.",
+    "techStack": [
+      "C++",
+      "Python",
+      "Java",
+      "JavaScript"
+    ],
+    "skills": [
+      "Programming",
+      "Problem Solving",
+      "Software Development"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/codequest-anil-neerukonda-institute-of-technology-and-sciences-1892385",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-30"
+  },
+  {
+    "name": "Capture The Flag",
+    "description": "A cybersecurity Capture The Flag hackathon by NSUT (SpaceCon 2027).",
+    "techStack": [
+      "Python",
+      "Linux",
+      "Networking"
+    ],
+    "skills": [
+      "Cybersecurity",
+      "Problem Solving",
+      "Security"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/capture-the-flag-spacecon-2027-netaji-subhas-university-of-technology-nsut-delhi-1892665",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-27"
+  },
+  {
+    "name": "Bengaluru Hacks 2027",
+    "description": "A hackathon by Dotrepo Corp for builders to create practical software solutions.",
+    "techStack": [
+      "React",
+      "Node.js",
+      "Python",
+      "AI"
+    ],
+    "skills": [
+      "Full Stack",
+      "Problem Solving",
+      "Software Development"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/bengaluru-hacks-2027-dotrepo-corp-1891199",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-17"
+  },
+  {
+    "name": "Wellness Vault - National Health-Tech Hackathon",
+    "description": "A national health-tech hackathon by VNIT Venture Center focused on technology solutions for wellness and healthcare.",
+    "techStack": [
+      "React",
+      "Node.js",
+      "Python",
+      "AI"
+    ],
+    "skills": [
+      "Health Tech",
+      "Problem Solving",
+      "Machine Learning"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/wellness-vault-national-health-tech-hackathon-rs15-lakh-prize-pool-18-month-incubation-opportunity-vnit-ventu-1889657",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-01"
   }
 ]
