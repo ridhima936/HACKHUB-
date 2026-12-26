@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const { rateLimit } = require("express-rate-limit");
 const connectDB = require("./config/db");
 const { preloadModel } = require("./services/embeddingService");
+const { autoSeedHackathons } = require("./seed/autoSeedHackathons");
 
 const authRoutes = require("./routes/authRoutes");
 const projectRoutes = require("./routes/projectRoutes");
@@ -82,7 +83,8 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 5000;
 
-connectDB().then(() => {
+connectDB().then(async () => {
+    await autoSeedHackathons();
     const server = app.listen(PORT, () => {
         console.log(`HackHub server running on port ${PORT}`);
         if (process.env.PRELOAD_MODEL !== "false") preloadModel();

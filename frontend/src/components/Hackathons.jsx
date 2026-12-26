@@ -9,16 +9,11 @@ function Hackathons({ user }) {
     const [error, setError] = useState("");
     const [search, setSearch] = useState("");
     const [tech, setTech] = useState("");
-    const [savedIds, setSavedIds] = useState(new Set());
 
     const load = useCallback(async () => {
         try {
-            const [allRes, savedRes] = await Promise.allSettled([api.get("/hackathons"), api.get("/hackathons/saved")]);
-            if (allRes.status === "fulfilled") setItems(allRes.value.data);
-            else throw allRes.reason;
-            if (savedRes.status === "fulfilled" && Array.isArray(savedRes.value.data)) {
-                setSavedIds(new Set(savedRes.value.data.map((h) => h._id)));
-            }
+            const { data } = await api.get("/hackathons");
+            setItems(Array.isArray(data) ? data : (data.items || []));
             setError("");
         } catch (err) {
             setError(errorMessage(err, "Failed to load hackathons"));
@@ -76,22 +71,9 @@ function Hackathons({ user }) {
                     action={<button className="btn btn-ghost" onClick={load}>Try again</button>} />
             ) : visible.length === 0 ? (
                 <EmptyState icon="🔮" title="No hackathons found"
-                    text={items.length === 0 ? "Run npm run seed on the backend to fill the archives." : "Try a different search or technology."} />
+                    text={items.length === 0 ? "No active hackathons are available right now. Check back soon." : "Try a different search or technology."} />
             ) : (
-                <div className="grid">{visible.map((h) => <HackathonCard key={h._id} h={h} saved={savedIds.has(h._id)} onToggleSave={async (hack) => {
-                    const saved = savedIds.has(hack._id);
-                    try {
-                        if (saved) await api.delete(`/hackathons/${hack._id}/bookmark`);
-                        else await api.post(`/hackathons/${hack._id}/bookmark`);
-                        setSavedIds((prev) => {
-                            const next = new Set(prev);
-                            if (saved) next.delete(hack._id); else next.add(hack._id);
-                            return next;
-                        });
-                    } catch (err) {
-                        setError(errorMessage(err, "Failed to update bookmark"));
-                    }
-                }} />)}</div>
+                <div className="grid">{visible.map((h) => <HackathonCard key={h._id} h={h} />)}</div>
             )}
         </section>
     );

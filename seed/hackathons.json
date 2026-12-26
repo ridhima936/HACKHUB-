@@ -1,91 +1,83 @@
 [
   {
-    "name": "Build Setu 2026: National Prototype & AI Hackathon",
-    "description": "A multi-stage online hackathon by Gyan Setu where teams build practical AI and prototype solutions for real-world problem statements.",
+    "name": "InnovArt 2027: Art and Technology Hack Day",
+    "description": "A creative hack day blending art and technology where participants build innovative projects.",
     "techStack": [
       "React",
-      "Node.js",
       "Python",
       "AI",
-      "MongoDB"
+      "Web Development"
     ],
     "skills": [
-      "Artificial Intelligence",
-      "Machine Learning",
-      "Full Stack",
-      "Problem Solving"
+      "Creative Coding",
+      "Problem Solving",
+      "Web Development"
     ],
-    "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/build-setu-2026-national-prototype-ai-hackathon-gyan-setu-1837448",
+    "platform": "Devpost",
+    "officialUrl": "https://innovart2027.devpost.com/",
     "githubUrl": null,
     "vercelUrl": null,
-    "deadline": "2026-12-30"
+    "deadline": "2027-01-02"
   },
   {
-    "name": "VYTRON'26 Hackathon",
-    "description": "A national-level online hackathon by Droidecks focused on building real-world solutions across AI, web, cybersecurity, blockchain, IoT, and cloud.",
+    "name": "Open Agentic Web Challenge",
+    "description": "Build agentic web solutions using modern AI and web technologies in this challenge by Cognizant.",
     "techStack": [
-      "React",
-      "Node.js",
-      "Python",
       "AI",
-      "Blockchain"
+      "Python",
+      "Node.js",
+      "React"
     ],
     "skills": [
+      "AI Agents",
       "Web Development",
-      "Cybersecurity",
-      "Machine Learning",
       "Problem Solving"
     ],
-    "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/vytron26-droidecks-1786652",
+    "platform": "Devpost",
+    "officialUrl": "https://cognizant-agenticweb.devpost.com/",
     "githubUrl": null,
     "vercelUrl": null,
-    "deadline": "2026-12-31"
+    "deadline": "2027-01-11"
   },
   {
-    "name": "The Code Vibes Hackathon 2.0",
-    "description": "A national-level online hackathon by THE CODE VIBES covering AI/ML, web development, app development, cybersecurity, and open innovation.",
+    "name": "Syntax Summit",
+    "description": "A developer hackathon focused on building practical software projects and showcasing technical skills.",
+    "techStack": [
+      "JavaScript",
+      "React",
+      "Node.js",
+      "Python"
+    ],
+    "skills": [
+      "Software Development",
+      "Web Development",
+      "Problem Solving"
+    ],
+    "platform": "Devpost",
+    "officialUrl": "https://syntax-summit.devpost.com/",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-14"
+  },
+  {
+    "name": "Code for Humanity",
+    "description": "A hackathon encouraging developers to build technology solutions that create positive social impact.",
     "techStack": [
       "React",
       "Node.js",
       "Python",
-      "AI",
-      "JavaScript"
+      "AI"
     ],
     "skills": [
+      "Social Impact",
       "Web Development",
-      "App Development",
-      "Cybersecurity",
-      "Machine Learning"
-    ],
-    "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/the-code-vibes-hackathon-20-the-code-vibes-1794889",
-    "githubUrl": null,
-    "vercelUrl": null,
-    "deadline": "2027-01-10"
-  },
-  {
-    "name": "BuildWithBold India 2026 - National Hackathon",
-    "description": "A BuildX national hackathon focused on Agentic AI and full-stack product engineering, with idea, development, and final improvement rounds.",
-    "techStack": [
-      "React",
-      "Node.js",
-      "MongoDB",
-      "AI",
-      "Express"
-    ],
-    "skills": [
-      "Full Stack",
-      "Agentic AI",
-      "Product Engineering",
       "Problem Solving"
     ],
-    "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/buildwithbold-india-2026-national-hackathon-buildx-1832178",
+    "platform": "Devpost",
+    "officialUrl": "https://code-for-humanity.devpost.com/",
     "githubUrl": null,
     "vercelUrl": null,
-    "deadline": "2026-12-28"
+    "deadline": "2027-01-15"
   },
   {
     "name": "HACKWARTS: THE 24-HOUR HACKATHON",
@@ -187,23 +179,123 @@
     "deadline": "2027-01-17"
   },
   {
-    "name": "Wellness Vault - National Health-Tech Hackathon",
-    "description": "A national health-tech hackathon by VNIT Venture Center focused on technology solutions for wellness and healthcare.",
+    "name": "BitHunt 5.0",
+    "description": "A hackathon by IIT Dharwad challenging participants to solve problems through software and innovation.",
     "techStack": [
-      "React",
-      "Node.js",
       "Python",
-      "AI"
+      "JavaScript",
+      "React",
+      "Node.js"
     ],
     "skills": [
-      "Health Tech",
       "Problem Solving",
-      "Machine Learning"
+      "Software Development",
+      "Web Development"
     ],
     "platform": "Unstop",
-    "officialUrl": "https://unstop.com/hackathons/wellness-vault-national-health-tech-hackathon-rs15-lakh-prize-pool-18-month-incubation-opportunity-vnit-ventu-1889657",
+    "officialUrl": "https://unstop.com/hackathons/bithunt-50-indian-institute-of-technology-iit-dharwad-1888781",
     "githubUrl": null,
     "vercelUrl": null,
-    "deadline": "2027-01-01"
+    "deadline": "2027-01-08"
+  },
+  {
+    "name": "CineSynth (AI Wizarding Film Challenge)",
+    "description": "An AI-focused creative hackathon by Bharati Vidyapeeth where participants build AI-powered film/media solutions.",
+    "techStack": [
+      "Python",
+      "AI",
+      "Machine Learning",
+      "Generative AI"
+    ],
+    "skills": [
+      "AI",
+      "Creative Technology",
+      "Problem Solving"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/cinesynth-ai-wizarding-film-challenge-alkemy-bharati-vidyapeeth-deemed-university-department-of-engineering-a-1888850",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-10"
+  },
+  {
+    "name": "Technocrats Innovation Challenge 2k27",
+    "description": "An innovation hackathon by Technocrats Institute of Technology & Science for students to build real-world solutions.",
+    "techStack": [
+      "Java",
+      "Python",
+      "React",
+      "Node.js"
+    ],
+    "skills": [
+      "Innovation",
+      "Problem Solving",
+      "Software Development"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/technocrats-innovation-challenge-2k27-technocrats-institute-of-technology-science-1851454",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-02-21"
+  },
+  {
+    "name": "Hack4Insights 2026-27: 24-Hour Data Analytics Hackathon",
+    "description": "A 24-hour data analytics hackathon by ITM DataMinds Club focused on insights and data-driven solutions.",
+    "techStack": [
+      "Python",
+      "SQL",
+      "Machine Learning",
+      "Data Analytics"
+    ],
+    "skills": [
+      "Data Analytics",
+      "Machine Learning",
+      "Problem Solving"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/hack4insights-2026-27-24-hour-data-analytics-hackathon-itm-dataminds-club-itm-skills-university-1879955",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-20"
+  },
+  {
+    "name": "VibeX 2.0 - Vibe Coding Hackathon",
+    "description": "A coding hackathon by Google Developers Group On Campus, Paavai Engineering College.",
+    "techStack": [
+      "JavaScript",
+      "React",
+      "Node.js",
+      "Python"
+    ],
+    "skills": [
+      "Web Development",
+      "Coding",
+      "Problem Solving"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/vibex-20-gdg-on-campus-paavai-engineering-college-paavai-engineering-college-pec-namakkal-1887398",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-10"
+  },
+  {
+    "name": "CodeStorm X - AI Cybersecurity Open Innovation Hackathon",
+    "description": "An open innovation hackathon by RankUp focused on AI and cybersecurity solutions.",
+    "techStack": [
+      "Python",
+      "AI",
+      "Cybersecurity",
+      "Machine Learning"
+    ],
+    "skills": [
+      "Cybersecurity",
+      "AI",
+      "Problem Solving"
+    ],
+    "platform": "Unstop",
+    "officialUrl": "https://unstop.com/hackathons/codestorm-x-ai-cybersecurity-open-innovation-hackathon-rankup-1889876",
+    "githubUrl": null,
+    "vercelUrl": null,
+    "deadline": "2027-01-13"
   }
 ]

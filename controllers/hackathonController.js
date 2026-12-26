@@ -194,7 +194,23 @@ const recommendHackathons = async (req, res) => {
             return res.status(400).json({ message: "Please provide at most 30 skills" });
         }
 
-        const embeddedCount = await Hackathon.countDocuments({ "embedding.0": { $exists: true } });
+        let embeddedCount = await Hackathon.countDocuments({ "embedding.0": { $exists: true } });
+        if (embeddedCount === 0) {
+            // Best-effort: generate missing embeddings for active hackathons so recommendations work without manual seeding.
+            const missing = await Hackathon.find({
+                $or: [{ embedding: { $exists: false } }, { embedding: { $size: 0 } }, { embedding: null }]
+            }).select("name description techStack skills").limit(20);
+            for (const doc of missing) {
+                try {
+                    const text = `Hackathon: ${doc.name}. Description: ${doc.description || ""}. Technologies: ${(doc.techStack || []).join(", ")}. Skills: ${(doc.skills || []).join(", ")}.`;
+                    doc.embedding = await generateEmbedding(text);
+                    await doc.save();
+                } catch (e) {
+                    console.warn("On-demand embedding failed for", doc.name, e.message);
+                }
+            }
+            embeddedCount = await Hackathon.countDocuments({ "embedding.0": { $exists: true } });
+        }
         if (embeddedCount === 0) {
             return res.status(503).json({
                 message: "No hackathon embeddings found yet. Run `npm run seed` on the server to build the semantic index.",
