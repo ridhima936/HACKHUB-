@@ -66,16 +66,21 @@ const atlasSearch = (queryVector) =>
                 index: INDEX_NAME,
                 path: "embedding",
                 queryVector,
-                numCandidates: 50,
-                limit: 20
+                numCandidates: 100,
+                limit: 50
             }
         },
         { $project: { ...PROJECTION, score: { $meta: "vectorSearchScore" } } }
     ]);
 
-const localSearch = async (queryVector, limit = 20) => {
-    const docs = await Hackathon.find({ "embedding.0": { $exists: true } }).lean();
-    return rankByCosine(queryVector, docs, limit);
+const localSearch = async (queryVector, limit = 50) => {
+    const docs = await Hackathon.find({
+        "embedding.0": { $exists: true },
+        officialUrl: { $type: "string", $ne: "" },
+        $or: [{ deadline: { $exists: false } }, { deadline: null }, { deadline: { $gte: new Date() } }]
+    }).lean();
+    const usable = docs.filter((h) => isUsableUrl(h.officialUrl) && !isExpired(h.deadline));
+    return rankByCosine(queryVector, usable, limit);
 };
 
 const bookmarkHackathon = async (req, res) => {
@@ -195,12 +200,19 @@ const recommendHackathons = async (req, res) => {
         }
 
         let embeddedCount = await Hackathon.countDocuments({ "embedding.0": { $exists: true } });
-        if (embeddedCount === 0) {
-            // Best-effort: generate missing embeddings for active hackathons so recommendations work without manual seeding.
-            const missing = await Hackathon.find({
+        const missingActive = await Hackathon.find({
+            $and: [
+                { $or: [{ embedding: { $exists: false } }, { embedding: { $size: 0 } }, { embedding: null }] },
+                { $or: [{ deadline: { $exists: false } }, { deadline: null }, { deadline: { $gte: new Date() } }] }
+            ]
+        }).select("name description techStack skills deadline officialUrl").limit(20);
+        const missingActiveUsable = missingActive.filter((h) => isUsableUrl(h.officialUrl) && !isExpired(h.deadline));
+        if (embeddedCount === 0 || missingActiveUsable.length > 0) {
+            // Best-effort: generate missing embeddings so recommendations work without manual seeding.
+            const toEmbed = missingActiveUsable.length > 0 ? missingActiveUsable : await Hackathon.find({
                 $or: [{ embedding: { $exists: false } }, { embedding: { $size: 0 } }, { embedding: null }]
             }).select("name description techStack skills").limit(20);
-            for (const doc of missing) {
+            for (const doc of toEmbed) {
                 try {
                     const text = `Hackathon: ${doc.name}. Description: ${doc.description || ""}. Technologies: ${(doc.techStack || []).join(", ")}. Skills: ${(doc.skills || []).join(", ")}.`;
                     doc.embedding = await generateEmbedding(text);
@@ -235,16 +247,22 @@ const recommendHackathons = async (req, res) => {
             method = "local-cosine";
         }
 
-        if (candidates.length === 0) {
-            candidates = await localSearch(queryVector);
-            if (candidates.length > 0) method = "local-cosine";
+        const pick = (list) => {
+            const seen = new Set();
+            return list
+                .filter((h) => h && h._id && !seen.has(String(h._id)) && (seen.add(String(h._id)) || true))
+                .filter((h) => isUsableUrl(h.officialUrl))
+                .filter((h) => !isExpired(h.deadline));
+        };
+
+        let filtered = pick(candidates);
+        if (filtered.length === 0) {
+            const local = await localSearch(queryVector);
+            if (local.length > 0) method = "local-cosine";
+            filtered = pick(local);
         }
 
-        const seen = new Set();
-        const recommendations = candidates
-            .filter((h) => h && h._id && !seen.has(String(h._id)) && (seen.add(String(h._id)) || true))
-            .filter((h) => isUsableUrl(h.officialUrl))
-            .filter((h) => !isExpired(h.deadline))
+        const recommendations = filtered
             .map((h) => {
                 const matchedTech = overlap(techStack, h.techStack);
                 const matchedSkills = overlap(techStack, h.skills);
