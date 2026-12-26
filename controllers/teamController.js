@@ -10,21 +10,81 @@ const cleanSkills = (value) => {
 };
 
 const dedupeTeams = (teams) => {
-    const seen = new Set();
-    return teams.filter((team) => {
+    // Display-only dedupe (no DB deletion). Collapse accidental duplicates.
+    const score = (team) => {
+        const members = Array.isArray(team.members) ? team.members.length : 0;
+        const hasOwner = team.owner?.name ? 1 : 0;
+        const ts = team.createdAt ? new Date(team.createdAt).getTime() : 0;
+        return { members, hasOwner, ts };
+    };
+    const isBetter = (candidate, current) => {
+        const a = score(candidate); const b = score(current);
+        if (a.members !== b.members) return a.members > b.members;
+        if (a.hasOwner !== b.hasOwner) return a.hasOwner > b.hasOwner;
+        return a.ts > 0 && b.ts > 0 ? a.ts < b.ts : a.ts >= b.ts; // earlier wins
+    };
+
+    const nameMap = new Map(); // normalized name -> best team
+    const ownerNameMap = new Map(); // owner+name -> best team
+    const passthrough = [];
+
+    for (const team of teams) {
+        const teamName = String(team.name || "").trim().toLowerCase();
+        if (!teamName) { passthrough.push(team); continue; }
         const ownerId = team.owner?._id?.toString?.() || team.owner?.toString?.() || "";
         const ownerName = typeof team.owner?.name === "string" ? team.owner.name.trim().toLowerCase() : "";
-        const teamName = String(team.name || "").trim().toLowerCase();
-        if (!teamName) return true;
-        const keyByOwnerId = ownerId ? `id:${ownerId}::${teamName}` : "";
-        const keyByOwnerName = ownerName ? `name:${ownerName}::${teamName}` : "";
-        if ((keyByOwnerId && seen.has(keyByOwnerId)) || (keyByOwnerName && seen.has(keyByOwnerName))) {
-            return false;
+        const ownerKey = ownerId ? `id:${ownerId}::${teamName}` : (ownerName ? `name:${ownerName}::${teamName}` : "");
+
+        // Collapse same-owner same-name duplicates (e.g. Team Rocket).
+        if (ownerKey) {
+            const existingOwner = ownerNameMap.get(ownerKey);
+            if (existingOwner) {
+                if (isBetter(team, existingOwner)) ownerNameMap.set(ownerKey, team);
+                continue;
+            }
+            ownerNameMap.set(ownerKey, team);
         }
-        if (keyByOwnerId) seen.add(keyByOwnerId);
-        if (keyByOwnerName) seen.add(keyByOwnerName);
-        return true;
-    });
+
+        // Collapse same normalized team name duplicates (e.g. Fighters/fighters).
+        const existing = nameMap.get(teamName);
+        if (!existing) {
+            nameMap.set(teamName, team);
+        } else if (isBetter(team, existing)) {
+            // replace with better representative
+            // also remove old ownerKey mapping if present
+            const oldOwnerId = existing.owner?._id?.toString?.() || existing.owner?.toString?.() || "";
+            const oldOwnerName = typeof existing.owner?.name === "string" ? existing.owner.name.trim().toLowerCase() : "";
+            const oldOwnerKey = oldOwnerId ? `id:${oldOwnerId}::${teamName}` : (oldOwnerName ? `name:${oldOwnerName}::${teamName}` : "");
+            if (oldOwnerKey) ownerNameMap.delete(oldOwnerKey);
+            nameMap.set(teamName, team);
+            if (ownerKey) ownerNameMap.set(ownerKey, team);
+        }
+        // else duplicate name - skip
+    }
+
+    const result = [];
+    const seenIds = new Set();
+    for (const team of teams) {
+        const id = team._id?.toString?.() || "";
+        if (!id) { if (passthrough.includes(team)) result.push(team); continue; }
+        const teamName = String(team.name || "").trim().toLowerCase();
+        if (!teamName) { if (!seenIds.has(id)) { seenIds.add(id); result.push(team); } continue; }
+        const winner = nameMap.get(teamName);
+        const winnerId = winner?._id?.toString?.() || "";
+        if (winnerId && !seenIds.has(winnerId)) {
+            // emit winner at the position of first occurrence
+            if (id === winnerId || !seenIds.has(id)) {
+                // only emit when we encounter the winner
+            }
+        }
+        if (winnerId === id && !seenIds.has(id)) {
+            seenIds.add(id);
+            result.push(winner);
+        }
+    }
+    // include passthrough (no-name teams)
+    for (const t of passthrough) { if (!result.includes(t)) result.push(t); }
+    return result;
 };
 
 const getTeams = async (req, res) => {
