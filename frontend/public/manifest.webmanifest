@@ -1,0 +1,17 @@
+{
+  "name": "HackHub - The Developer Academy",
+  "short_name": "HackHub",
+  "description": "Discover projects, teams, and AI-matched hackathons.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080c18",
+  "theme_color": "#0a0e1a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

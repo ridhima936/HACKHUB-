@@ -4,7 +4,7 @@ import { daysLeft, formatDate } from "../utils";
 
 const QUICK_SKILLS = ["React", "Node.js", "MongoDB", "Python", "AI", "Docker", "Linux", "C++", "Flutter", "TypeScript"];
 
-export function HackathonCard({ h, score }) {
+export function HackathonCard({ h, score, onOpen }) {
     const left = daysLeft(h.deadline);
     const hasOfficialUrl = typeof h.officialUrl === "string" && /^https?:\/\//.test(h.officialUrl);
     const label = h.matchLabel || (typeof score === "number"
@@ -49,7 +49,7 @@ export function HackathonCard({ h, score }) {
 
             <div className="card-actions">
                 {hasOfficialUrl ? (
-                    <a className="btn btn-gold" href={h.officialUrl} target="_blank" rel="noopener noreferrer">
+                    <a className="btn btn-gold" href={h.officialUrl} target="_blank" rel="noopener noreferrer" onClick={() => onOpen?.(h)}>
                         View Hackathon
                     </a>
                 ) : (

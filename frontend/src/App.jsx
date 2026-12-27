@@ -5,6 +5,7 @@ import Login from "./components/Login";
 import Register from "./components/Register";
 import { Crest, EmptyState, Loading } from "./components/Ui";
 import { useToast } from "./components/Toast";
+import Snowfall from "./components/Snowfall";
 
 const Dashboard = lazy(() => import("./components/Dashboard"));
 const Projects = lazy(() => import("./components/Projects"));
@@ -25,6 +26,14 @@ const NAV = [
 
 function Shell({ user, logout, onUserUpdate }) {
     const [menuOpen, setMenuOpen] = useState(false);
+    const [theme, setTheme] = useState(() => localStorage.getItem("hackhub_theme") || "dark");
+    const [snow, setSnow] = useState(() => localStorage.getItem("hackhub_snow") !== "off");
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("hackhub_theme", theme);
+    }, [theme]);
+    useEffect(() => { localStorage.setItem("hackhub_snow", snow ? "on" : "off"); }, [snow]);
     const navigate = useNavigate();
     const location = useLocation();
     const go = (path) => { navigate(path); setMenuOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -58,9 +67,14 @@ function Shell({ user, logout, onUserUpdate }) {
                         <div className="avatar">{(user?.name || "?").charAt(0).toUpperCase()}</div>
                         <div className="student-info"><b>{user?.name || "Student"}</b><small>{user?.email}</small></div>
                     </div>
+                    <div style={{ display: "grid", gap: 8 }}>
+                        <button className="btn btn-ghost btn-block" onClick={() => setTheme((t) => t === "dark" ? "light" : "dark")}>{theme === "dark" ? "Light mode" : "Dark mode"}</button>
+                        <button className="btn btn-ghost btn-block" onClick={() => setSnow((v) => !v)}>{snow ? "Snow: On" : "Snow: Off"}</button>
+                    </div>
                     <button className="btn btn-ghost btn-block" onClick={logout}>Leave the Academy</button>
                 </div>
             </aside>
+            <Snowfall enabled={snow} />
             <main className="main">
                 <Suspense fallback={<Loading text="Opening the next chamber..." />}>
                     <Routes>
