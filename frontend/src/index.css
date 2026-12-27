@@ -383,3 +383,26 @@ input, select, textarea, button { max-width: 100%; }
   .toolbar { grid-template-columns: minmax(0, 1fr); }
   .stats { grid-template-columns: 1fr; }
 }
+
+
+/* Light theme (opt-in) */
+[data-theme="light"] {
+    --bg: #f6f1e6;
+    --bg-2: #efe6d2;
+    --panel: rgba(255, 250, 240, 0.94);
+    --panel-solid: #fffaf0;
+    --line: rgba(120, 90, 30, 0.22);
+    --line-strong: rgba(120, 90, 30, 0.45);
+    --gold: #a97c1f;
+    --gold-bright: #7a5712;
+    --gold-deep: #7a5712;
+    --text: #2a2012;
+    --muted: #5b4a2c;
+    --navy: #d8c9a3;
+}
+[data-theme="light"] body, [data-theme="light"] { color: var(--text); }
+[data-theme="light"] .sidebar, [data-theme="light"] .mobile-bar { background: rgba(255,250,240,0.96); }
+[data-theme="light"] .card, [data-theme="light"] .panel, [data-theme="light"] .stat, [data-theme="light"] .modal { color: var(--text); }
+[data-theme="light"] .btn-ghost { color: #7a5712; }
+[data-theme="light"] .nav-item { color: var(--text); }
+[data-theme="light"] .toast { background: #fffaf0; color: #2a2012; }

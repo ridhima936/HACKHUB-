@@ -130,20 +130,32 @@ const getHackathons = async (req, res) => {
     try {
         const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
         const techStack = typeof req.query.techStack === "string" ? req.query.techStack.trim() : "";
+        const platform = typeof req.query.platform === "string" ? req.query.platform.trim() : "";
+        const deadlineBefore = typeof req.query.deadlineBefore === "string" ? req.query.deadlineBefore.trim() : "";
         const includeExpired = req.query.includeExpired === "true";
         const filter = {};
 
         if (search) {
             if (search.length > 100) return res.status(400).json({ message: "Search query is too long" });
             const rx = new RegExp(escapeRegex(search), "i");
-            filter.$or = [{ name: rx }, { description: rx }, { techStack: rx }, { skills: rx }];
+            filter.$or = [{ name: rx }, { description: rx }, { techStack: rx }, { skills: rx }, { platform: rx }];
         }
         if (techStack) {
             if (techStack.length > 60) return res.status(400).json({ message: "Tech stack filter is too long" });
             filter.techStack = new RegExp(`^${escapeRegex(techStack)}$`, "i");
         }
+        if (platform) {
+            if (platform.length > 40) return res.status(400).json({ message: "Platform filter is too long" });
+            filter.platform = new RegExp(`^${escapeRegex(platform)}$`, "i");
+        }
         if (!includeExpired) {
             filter.deadline = { $type: "date", $gte: new Date() };
+        }
+        if (deadlineBefore) {
+            const d = new Date(deadlineBefore);
+            if (!Number.isNaN(d.getTime())) {
+                filter.deadline = { ...(filter.deadline || {}), $lte: d };
+            }
         }
 
         const pageRaw = req.query.page;
