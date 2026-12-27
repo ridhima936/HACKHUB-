@@ -1,41 +1,42 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import api from "./services/api";
 import Login from "./components/Login";
 import Register from "./components/Register";
-import Dashboard from "./components/Dashboard";
-import Projects from "./components/Projects";
-import CreateProject from "./components/CreateProject";
-import Team from "./components/Team";
-import Hackathons from "./components/Hackathons";
-import Profile from "./components/Profile";
 import { Crest, EmptyState, Loading } from "./components/Ui";
 import { useToast } from "./components/Toast";
 
+const Dashboard = lazy(() => import("./components/Dashboard"));
+const Projects = lazy(() => import("./components/Projects"));
+const CreateProject = lazy(() => import("./components/CreateProject"));
+const Team = lazy(() => import("./components/Team"));
+const Hackathons = lazy(() => import("./components/Hackathons"));
+const Profile = lazy(() => import("./components/Profile"));
+
 const NAV = [
     { id: "dashboard", path: "/", icon: "⌂", label: "Great Hall", hint: "Your dashboard" },
-    { id: "projects", path: "/projects", icon: "▣", label: "Project Library", hint: "Explore all projects" },
+    { id: "projects", path: "/projects", icon: "▦", label: "Project Library", hint: "Explore all projects" },
     { id: "my-projects", path: "/my-projects", icon: "◈", label: "My Projects", hint: "Your creations" },
     { id: "create", path: "/create", icon: "+", label: "Create Project", hint: "Begin something new" },
     { id: "teams", path: "/teams", icon: "◎", label: "Teams", hint: "Find your fellowship" },
-    { id: "hackathons", path: "/hackathons", icon: "★", label: "Hackathon Archives", hint: "Quests & AI guidance" },
-    { id: "profile", path: "/profile", icon: "☺", label: "Profile", hint: "Your skills & details" }
+    { id: "hackathons", path: "/hackathons", icon: "⚑", label: "Hackathon Archives", hint: "Quests & AI guidance" },
+    { id: "profile", path: "/profile", icon: "◉", label: "Profile", hint: "Your skills & details" }
 ];
 
 function Shell({ user, logout, onUserUpdate }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const navigate = useNavigate();
     const location = useLocation();
-    const go = (path) => { navigate(path); setMenuOpen(false); window.scrollTo({ top: 0 }); };
+    const go = (path) => { navigate(path); setMenuOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
 
     return (
         <div className="app-shell">
             <div className="mobile-bar">
-                <button className="icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">☰</button>
+                <button className="icon-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}>☰</button>
                 <span className="mobile-title">HackHub</span>
                 <Crest size={30} />
             </div>
-            {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
+            {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} aria-hidden="true" />}
             <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
                 <div className="brand">
                     <Crest />
@@ -44,10 +45,10 @@ function Shell({ user, logout, onUserUpdate }) {
                         <span>The Developer Academy</span>
                     </div>
                 </div>
-                <nav className="nav">
+                <nav className="nav" aria-label="Main navigation">
                     {NAV.map((item) => (
                         <button key={item.id} className={`nav-item ${location.pathname === item.path ? "active" : ""}`} onClick={() => go(item.path)}>
-                            <span className="nav-icon">{item.icon}</span>
+                            <span className="nav-icon" aria-hidden="true">{item.icon}</span>
                             <span className="nav-text"><b>{item.label}</b><small>{item.hint}</small></span>
                         </button>
                     ))}
@@ -61,16 +62,18 @@ function Shell({ user, logout, onUserUpdate }) {
                 </div>
             </aside>
             <main className="main">
-                <Routes>
-                    <Route path="/" element={<Dashboard user={user} go={(id) => go(NAV.find((n) => n.id === id)?.path || "/")} />} />
-                    <Route path="/projects" element={<Projects key="all" mode="all" user={user} onCreate={() => go("/create")} />} />
-                    <Route path="/my-projects" element={<Projects key="mine" mode="mine" user={user} onCreate={() => go("/create")} />} />
-                    <Route path="/create" element={<CreateProject onDone={() => go("/my-projects")} />} />
-                    <Route path="/teams" element={<Team user={user} />} />
-                    <Route path="/hackathons" element={<Hackathons user={user} />} />
-                    <Route path="/profile" element={<Profile user={user} onUserUpdate={onUserUpdate} />} />
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                </Routes>
+                <Suspense fallback={<Loading text="Opening the next chamber..." />}>
+                    <Routes>
+                        <Route path="/" element={<Dashboard user={user} go={(id) => go(NAV.find((n) => n.id === id)?.path || "/")} />} />
+                        <Route path="/projects" element={<Projects key="all" mode="all" user={user} onCreate={() => go("/create")} />} />
+                        <Route path="/my-projects" element={<Projects key="mine" mode="mine" user={user} onCreate={() => go("/create")} />} />
+                        <Route path="/create" element={<CreateProject onDone={() => go("/my-projects")} />} />
+                        <Route path="/teams" element={<Team user={user} />} />
+                        <Route path="/hackathons" element={<Hackathons user={user} />} />
+                        <Route path="/profile" element={<Profile user={user} onUserUpdate={onUserUpdate} />} />
+                        <Route path="*" element={<Navigate to="/" replace />} />
+                    </Routes>
+                </Suspense>
             </main>
         </div>
     );

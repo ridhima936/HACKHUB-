@@ -15,6 +15,11 @@ function Projects({ mode, user, onCreate }) {
     const [error, setError] = useState("");
 
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    useEffect(() => {
+        const t = setTimeout(() => setDebouncedSearch(search.trim().toLowerCase()), 300);
+        return () => clearTimeout(t);
+    }, [search]);
     const [category, setCategory] = useState("");
     const [status, setStatus] = useState("");
     const [sortBy, setSortBy] = useState("newest");
@@ -47,7 +52,7 @@ function Projects({ mode, user, onCreate }) {
     );
 
     const visible = useMemo(() => {
-        const q = search.trim().toLowerCase();
+        const q = debouncedSearch;
         let list = projects.filter(
             (p) =>
                 (!q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)) &&
@@ -60,7 +65,7 @@ function Projects({ mode, user, onCreate }) {
             return new Date(b.createdAt) - new Date(a.createdAt);
         });
         return list;
-    }, [projects, search, category, status, sortBy]);
+    }, [projects, debouncedSearch, category, status, sortBy]);
 
     const handleDelete = async (project) => {
         if (!window.confirm(`Delete "${project.name}"? This cannot be undone.`)) return;

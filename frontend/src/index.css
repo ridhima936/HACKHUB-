@@ -360,11 +360,26 @@ select option { background: #121a31; color: var(--text); }
 }
 
 
-@media (max-width: 360px) {
-  .main { padding: 12px; }
-  .card, .panel, .auth-card { padding: 14px; }
-  .page-head h1 { font-size: 1.6rem; }
-  .btn { width: 100%; justify-content: center; }
+/* Mobile polish */
+img, svg { max-width: 100%; height: auto; }
+input, select, textarea, button { max-width: 100%; }
+.page-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 480px) {
+  .page-header { align-items: flex-start; }
+  .page-header h1 { font-size: 28px; }
   .card-actions { flex-direction: column; align-items: stretch; }
-  .toolbar { flex-direction: column; }
+  .card-actions .btn, .card-actions a.btn { width: 100%; }
+  .modal { width: 100%; }
+  .modal-head, .modal-body { padding: 16px; }
+  .list li { flex-direction: column; align-items: flex-start; }
+}
+
+@media (max-width: 360px) {
+  .main { padding: 74px 12px 40px; }
+  .card, .panel, .auth-card { padding: 14px; }
+  .page-header h1 { font-size: 1.6rem; }
+  .btn { width: 100%; justify-content: center; }
+  .toolbar { grid-template-columns: minmax(0, 1fr); }
+  .stats { grid-template-columns: 1fr; }
 }

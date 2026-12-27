@@ -152,13 +152,13 @@ const getHackathons = async (req, res) => {
         const page = Math.max(1, parseInt(pageRaw, 10) || 1);
         const limit = Math.min(50, Math.max(1, parseInt(limitRaw, 10) || 10));
 
-        const query = Hackathon.find(filter).select("-embedding").sort({ deadline: 1 });
+        const baseQuery = Hackathon.find(filter).select("-embedding").sort({ deadline: 1 }).lean();
         if (!wantsPaging) {
-            const hackathons = await query;
+            const hackathons = await baseQuery;
             return res.json(hackathons);
         }
         const [items, total] = await Promise.all([
-            query.skip((page - 1) * limit).limit(limit),
+            Hackathon.find(filter).select("-embedding").sort({ deadline: 1 }).skip((page - 1) * limit).limit(limit).lean(),
             Hackathon.countDocuments(filter)
         ]);
         res.json({ items, page, limit, total, totalPages: Math.ceil(total / limit) });

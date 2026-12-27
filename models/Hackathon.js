@@ -58,6 +58,11 @@ const hackathonSchema = new mongoose.Schema(
     }
 );
 
+// Query/index support for listing active hackathons and upsert-by-URL.
+hackathonSchema.index({ deadline: 1 });
+hackathonSchema.index({ officialUrl: 1 });
+hackathonSchema.index({ createdAt: -1 });
+
 const Hackathon = mongoose.model("Hackathon", hackathonSchema);
 
 module.exports = Hackathon;

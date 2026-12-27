@@ -51,5 +51,9 @@ const teamSchema = new mongoose.Schema({
 
 teamSchema.set("timestamps", true);
 
+teamSchema.index({ owner: 1, createdAt: -1 });
+teamSchema.index({ createdAt: -1 });
+teamSchema.index({ name: 1 });
+
 const Team = mongoose.model("Team", teamSchema);
 module.exports = Team;

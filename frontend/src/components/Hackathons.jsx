@@ -8,7 +8,13 @@ function Hackathons({ user }) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [search, setSearch] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
     const [tech, setTech] = useState("");
+
+    useEffect(() => {
+        const t = setTimeout(() => setDebouncedSearch(search.trim().toLowerCase()), 300);
+        return () => clearTimeout(t);
+    }, [search]);
 
     const load = useCallback(async () => {
         try {
@@ -32,7 +38,7 @@ function Hackathons({ user }) {
     );
 
     const visible = useMemo(() => {
-        const q = search.trim().toLowerCase();
+        const q = debouncedSearch;
         return items.filter(
             (h) =>
                 (!q ||
@@ -41,7 +47,7 @@ function Hackathons({ user }) {
                     (h.skills || []).some((s) => s.toLowerCase().includes(q))) &&
                 (!tech || (h.techStack || []).includes(tech))
         );
-    }, [items, search, tech]);
+    }, [items, debouncedSearch, tech]);
 
     return (
         <section>

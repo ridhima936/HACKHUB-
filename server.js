@@ -2,6 +2,8 @@
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const helmet = require("helmet");
+const compression = require("compression");
 const { rateLimit } = require("express-rate-limit");
 const connectDB = require("./config/db");
 const { preloadModel } = require("./services/embeddingService");
@@ -19,15 +21,33 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 
+// Render/other proxies set X-Forwarded-For; needed for correct rate limiting.
+app.set("trust proxy", 1);
+
 // Do not advertise the framework.
 app.disable("x-powered-by");
+
+// Security headers (API-safe defaults).
+app.use(helmet({
+    contentSecurityPolicy: false, // API server; frontend is served separately on Vercel
+    crossOriginEmbedderPolicy: false
+}));
+app.use(compression());
 
 // Allow a comma-separated list of frontends (local dev + deployed URL).
 const origins = (process.env.CLIENT_URL || "http://localhost:5173")
     .split(",")
     .map((o) => o.trim())
     .filter(Boolean);
-app.use(cors({ origin: origins }));
+app.use(cors({
+    origin(origin, cb) {
+        // Allow non-browser tools (no Origin) and configured origins.
+        if (!origin || origins.includes(origin)) return cb(null, true);
+        return cb(null, false);
+    },
+    methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
+}));
 
 app.use((req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
